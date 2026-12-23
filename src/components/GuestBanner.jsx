@@ -23,6 +23,9 @@ function linkingUnavailable(err) {
 
 function friendlyError(err, fallback) {
   const msg = err?.message || "";
+  if (err?.name === "AuthRetryableFetchError" || /failed to fetch|networkerror|load failed/i.test(msg)) {
+    return "Sign-in can't be reached right now. Check your connection, then try again in a minute.";
+  }
   if (err?.status === 429 || /rate limit|too many/i.test(msg)) {
     return "Too many attempts. Wait a minute, then try again.";
   }
