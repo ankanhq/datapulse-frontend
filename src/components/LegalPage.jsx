@@ -4,7 +4,7 @@
 
 import { Logo } from "./icons";
 
-const UPDATED = "July 3, 2026";
+const UPDATED = "December 23, 2026";
 const CONTACT = "rowmirasupport@gmail.com";
 
 function Shell({ title, children }) {
@@ -93,14 +93,23 @@ function PrivacyPolicy() {
           Account details and saved dataset/report metadata are stored in an encrypted PostgreSQL
           database hosted in the European Union via Supabase. Uploaded file contents are processed in
           memory to answer your requests and are evicted automatically when idle — they are not kept on
-          disk permanently.
+          disk permanently, except for what you choose to share with a link, described next.
+        </p>
+      </Section>
+
+      <Section heading="Share links">
+        <p>
+          A file has no share link until you turn one on. While it is on, anyone who has the link can see
+          the file's name, its row count and dates, and its main findings. If you also choose to show rows, we store up to five
+          rows for each finding and show them there. Turning the link off deletes all of this, and that
+          link never works again.
         </p>
       </Section>
 
       <Section heading="Private per account">
         <p>
-          Your data is strictly private to your account. Every dataset and report is tied to your user
-          id, and the app enforces that you can only ever access your own data. Your data is never sold
+          Your data is private to your account unless you turn on a share link. Every dataset and report is tied to your user
+          id, and the app enforces that you can only ever access your own data or what someone has shared. Your data is never sold
           or rented to anyone.
         </p>
       </Section>

@@ -28,6 +28,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 const ReportView = lazy(() => import("./components/ReportView"));
+const SharedReport = lazy(() => import("./components/SharedReport"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,6 +81,19 @@ if (legalPath === "/privacy" || legalPath === "/terms") {
   ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>
       <LegalPage kind={legalPath === "/terms" ? "terms" : "privacy"} />
+    </React.StrictMode>
+  );
+} else if (/^\/s\//.test(legalPath)) {
+  // A share link (/s/<token>) opens for anyone, so it renders outside AuthGate too.
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <Layout>
+          <Suspense fallback={<Spinner label="Opening the findings…" className="mt-8" />}>
+            <SharedReport token={encodeURIComponent(legalPath.slice(3))} />
+          </Suspense>
+        </Layout>
+      </QueryClientProvider>
     </React.StrictMode>
   );
 } else {
