@@ -28,6 +28,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 const ReportView = lazy(() => import("./components/ReportView"));
+const AdminPage = lazy(() => import("./components/AdminPage"));
 const StopWeekly = lazy(() => import("./components/StopWeekly"));
 const SharedReport = lazy(() => import("./components/SharedReport"));
 
@@ -49,6 +50,20 @@ function buildRoot() {
   // This is computed AFTER the OAuth callback is processed and stripped from the
   // URL, so the callback's query/hash is never consumed by any routing.
   const reportMatch = window.location.pathname.match(/^\/report\/([0-9a-f]{32})\/?$/);
+
+  if (/^\/admin\/?$/.test(window.location.pathname)) {
+    return (
+      <AuthGate>
+        {({ user, signOut }) => (
+          <Layout user={user} onSignOut={signOut}>
+            <Suspense fallback={<Spinner label="Loading…" className="mt-8" />}>
+              <AdminPage />
+            </Suspense>
+          </Layout>
+        )}
+      </AuthGate>
+    );
+  }
 
   // The entire app — including the report route — is gated behind auth.
   return reportMatch ? (

@@ -12,6 +12,7 @@
     { "source": "/report/(.*)", "destination": "/index.html" },
     { "source": "/s/(.*)", "destination": "/index.html" },
     { "source": "/stop/(.*)", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" },
     { "source": "/terms", "destination": "/index.html" }
   ],
@@ -41,6 +42,13 @@
     },
     {
       "source": "/stop/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/admin",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
