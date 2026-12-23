@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import Icon from "./icons";
 import { useEffect, useRef, useState } from "react";
-import { deleteAccount } from "../api";
+import { deleteAccount, fetchAdminMe } from "../api";
 import { supabase } from "../supabase";
 
 // Header account control: shows the signed-in email with a dropdown that offers
@@ -87,6 +89,15 @@ export default function AccountMenu({ user, onSignOut }) {
   // username, then whatever name the OAuth provider supplied, then the local
   // part of the email; the raw address is the last resort.
   const guest = !!user?.is_anonymous;
+  // Asked only when the menu opens, and only once per visit.
+  const { data: admin } = useQuery({
+    queryKey: ["admin-me", user?.id],
+    queryFn: fetchAdminMe,
+    enabled: open && !guest,
+    staleTime: Infinity,
+    retry: false,
+    placeholderData: undefined,
+  });
   const meta = user?.user_metadata || {};
   const emailName = user?.email ? user.email.split("@")[0] : "";
   const displayName = meta.username || meta.full_name || meta.name || meta.user_name || emailName || "";
@@ -132,6 +143,16 @@ export default function AccountMenu({ user, onSignOut }) {
 
           {!confirming ? (
             <div className="p-1.5">
+              {admin?.admin && (
+                <a
+                  href="/admin"
+                  role="menuitem"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-slate-800"
+                >
+                  <Icon name="overview" />
+                  Admin
+                </a>
+              )}
               {/* Guests have no account to name — the banner asks them to sign in. */}
               {!guest &&
                 (editing ? (

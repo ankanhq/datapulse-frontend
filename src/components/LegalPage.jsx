@@ -124,6 +124,14 @@ function PrivacyPolicy() {
         </p>
       </Section>
 
+      <Section heading="What the owner of Rowmira can see">
+        <p>
+          To run the service and stop misuse, the owner can see a list of accounts: email address, how you sign
+          in, when you joined and last signed in, and how many files, share links and Monday emails you have. That
+          list doesn't show file names, links or rows. The owner can block an account.
+        </p>
+      </Section>
+
       <Section heading="Retention & deleting your data">
         <p>
           You can delete your account and all associated data at any time from the account menu in the

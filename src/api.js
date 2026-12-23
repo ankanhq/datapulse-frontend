@@ -256,6 +256,20 @@ export async function downloadClean(id, fixes, filename) {
 /** The signed-in user's saved datasets, newest first. */
 export const listDatasets = () => requestJson(`${API_BASE}/datasets`).then((r) => r.datasets ?? []);
 
+/** Is this the owner? Decides only whether to show the Admin link; the server
+ *  checks again on every admin call. */
+export const fetchAdminMe = () => requestJson(`${API_BASE}/admin/me`);
+
+/** Everyone with an account, with counts of what they use: { users, cut, you }. */
+export const fetchAdminUsers = () => requestJson(`${API_BASE}/admin/users`, {}, LOAD_TIMEOUT_MS);
+
+export const setUserBlocked = (id, blocked) =>
+  requestJson(`${API_BASE}/admin/users/${id}/block`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ blocked }),
+  }, LOAD_TIMEOUT_MS);
+
 /** Permanently delete the signed-in user's datasets, reports and account (GDPR).
  *  The backend authenticates the caller and only ever deletes their own data. */
 export const deleteAccount = () =>
