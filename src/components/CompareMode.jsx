@@ -198,7 +198,7 @@ const CAPTION = "datapulse-frontend.vercel.app";
 function buildSummaryText({ metricTitle, contextLine, comparison, agg }) {
   const digits = agg === "count" ? 0 : 2;
   const lines = [
-    "DataPulse — Compare Mode",
+    "Rowmira — Compare Mode",
     metricTitle,
   ];
   if (contextLine) lines.push(contextLine);

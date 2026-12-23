@@ -136,7 +136,7 @@ export default function ReportView({ token }) {
       <div className="mx-auto max-w-2xl rounded-2xl border border-red-900 bg-red-950/40 p-6 text-center">
         <p className="text-sm text-red-300">{error.message}</p>
         <a href="/" className="mt-4 inline-block rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-accent-ink hover:bg-pulse-600">
-          Open DataPulse
+          Open Rowmira
         </a>
       </div>
     );
@@ -157,7 +157,7 @@ export default function ReportView({ token }) {
         <p className="mt-1 text-sm text-slate-400">Saved report, read-only</p>
         {exec && <p className="mt-2 text-sm leading-6 text-slate-200">{exec.explanation}</p>}
         <a href="/" className="mt-3 inline-flex items-center gap-1.5 text-sm text-pulse-300 hover:underline">
-          Open DataPulse
+          Open Rowmira
         </a>
       </div>
 

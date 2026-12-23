@@ -1,9 +1,14 @@
-# DataPulse — Frontend
+# Rowmira — Frontend
 
 Upload or paste a spreadsheet and get instant analytics in the browser.
+**Why the new name?** This app was called DataPulse. Many other data companies already use that name,
+so it now has its own: *row* + *mira* (Spanish for "look"), or "look at the row". That is what the app
+does: every finding points at the rows that prove it. The logo is spreadsheet rows that spell an R,
+with one row lifting out as a bubble. The repo and web address keep the old name for now.
+
 **Live:** https://datapulse-frontend.vercel.app
 
-![DataPulse](screenshot.png)
+![Rowmira](screenshot.png)
 
 This is the React app. The [backend](https://github.com/ankanhq/datapulse) is a
 separate FastAPI + DuckDB service.
