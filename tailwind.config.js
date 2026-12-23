@@ -21,7 +21,12 @@ export default {
     extend: {
       // A computer: room to spare and a mouse or trackpad. Touch tablets are
       // left out however wide they are, because they get the thumb-reach layout.
-      screens: { laptop: { raw: "(min-width: 1024px) and (hover: hover) and (pointer: fine)" } },
+      // Tailwind turns off its own max-* variants once a raw screen exists, so the
+      // one range we need between two sizes is named here as well.
+      screens: {
+        mid: { raw: "(min-width: 768px) and (max-width: 1023.98px)" },
+        laptop: { raw: "(min-width: 1024px) and (hover: hover) and (pointer: fine)" },
+      },
       fontFamily: {
         sans: ['"Geist Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
         display: ['"Bricolage Grotesque Variable"', '"Geist Variable"', "system-ui", "sans-serif"],
