@@ -271,6 +271,16 @@ export default function CompareMode({ dataset, columns }) {
     queryFn: () => fetchSummary(dataset.dataset_id),
   });
 
+  // Start on a column that forms real groups. The first text column is often an
+  // order number or email, which is different on every row.
+  useEffect(() => {
+    const sum = summaryQuery.data;
+    const group = sum?.columns.find((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= sum.total_rows);
+    if (!group) return;
+    setDimensionColumn((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
+    setCompareColumn((cur) => (cur === segmentColumns[0]?.name ? group.name : cur));
+  }, [summaryQuery.data, dimensionColumns, segmentColumns]);
+
   const defaults = useMemo(
     () => splitDateRange(summaryQuery.data, dateColumn),
     [summaryQuery.data, dateColumn]
