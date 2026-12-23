@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { supabase, AUTH_REDIRECT_TO } from "../supabase";
 import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
-import ProofSheet from "./ProofSheet";
+import BubbleStory from "./BubbleStory";
 
 // Sign-in: what DataPulse does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -228,7 +228,7 @@ export default function Login() {
         <ThemeToggle />
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-x-16 gap-y-10 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <main className="mx-auto grid w-full max-w-[1200px] flex-1 content-center items-center gap-x-16 gap-y-8 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           <h1 className="max-w-[15ch] text-[2.5rem] font-bold leading-[1.05] text-slate-50 sm:text-[3.25rem]" style={{ letterSpacing: "-0.03em" }}>
             See what your spreadsheet is hiding
@@ -236,12 +236,9 @@ export default function Login() {
           <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-300">
             Open a CSV, Excel file or Google Sheet. DataPulse finds what stands out and shows the exact rows behind it.
           </p>
-          <div className="mt-8 hidden max-w-[40rem] sm:block">
-            <ProofSheet />
-          </div>
         </div>
 
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <h2 className="text-xl font-semibold text-slate-50">
             {view === "sent" ? "Enter the code we emailed you" : view === "email" ? "Sign in with email" : "Get started"}
           </h2>
@@ -425,6 +422,11 @@ export default function Login() {
             <a href="/terms" className="underline underline-offset-2 hover:text-slate-100">terms</a> and{" "}
             <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">privacy policy</a>.
           </p>
+        </div>
+
+        {/* After the form in the DOM, so phones reach sign-in first. */}
+        <div className="min-w-0 max-w-[42rem]">
+          <BubbleStory />
         </div>
       </main>
     </div>
