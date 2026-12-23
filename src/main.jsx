@@ -11,6 +11,22 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "./index.css";
 
+// After a new version goes live, a tab opened before it still asks for the old
+// screen files, which are gone. Reload once to pick up the new version instead
+// of leaving a blank page. The timestamp stops a reload loop if files are
+// missing for another reason (for example, no connection).
+window.addEventListener("vite:preloadError", (event) => {
+  const KEY = "rowmira-reloaded-at";
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 60_000) return;
+    sessionStorage.setItem(KEY, String(Date.now()));
+  } catch {
+    return; // storage blocked: can't tell if we already reloaded
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 const ReportView = lazy(() => import("./components/ReportView"));
 
 const queryClient = new QueryClient({
