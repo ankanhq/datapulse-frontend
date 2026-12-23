@@ -1,3 +1,5 @@
+<img src="logo.png" width="72" alt="Rowmira logo">
+
 # Rowmira — Frontend
 
 Upload or paste a spreadsheet and get instant analytics in the browser.
