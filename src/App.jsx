@@ -5,6 +5,7 @@ import UploadLanding from "./components/UploadLanding";
 import Spinner from "./components/Spinner";
 import Icon from "./components/icons";
 import ShareButton from "./components/ShareButton";
+import WeeklyEmail from "./components/WeeklyEmail";
 import { refreshDataset, setAutoRefresh } from "./api";
 
 const loadOverview = () => import("./components/Overview");
@@ -220,6 +221,7 @@ export default function App({ user = null, onSignOut = null }) {
             <Icon name="plus" />
             Open another file
           </button>
+          <WeeklyEmail key={`weekly-${id}`} dataset={dataset} guest={!!user?.is_anonymous} />
           <ShareButton key={id} dataset={dataset} guest={!!user?.is_anonymous} />
         </div>
       </div>

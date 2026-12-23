@@ -198,6 +198,26 @@ export const turnOnShare = (id, showRows) =>
 
 export const turnOffShare = (id) => requestJson(`${API_BASE}/datasets/${id}/share`, { method: "DELETE" });
 
+/** The Monday email: { available, reason?, active, choices, metric, email?, next? }. */
+export const fetchWeekly = (id) => requestJson(`${API_BASE}/datasets/${id}/weekly`);
+
+export const turnOnWeekly = (id, metric) =>
+  requestJson(`${API_BASE}/datasets/${id}/weekly`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ metric }),
+  });
+
+export const turnOffWeekly = (id) => requestJson(`${API_BASE}/datasets/${id}/weekly`, { method: "DELETE" });
+
+/** The email as it would look now: { subject, html, older_week }. */
+export const fetchWeeklyPreview = (id, metric) =>
+  requestJson(`${API_BASE}/datasets/${id}/weekly/preview${toQuery({ metric })}`, {}, LOAD_TIMEOUT_MS);
+
+/** Unsubscribe from an email's own link. Works signed out. */
+export const stopWeekly = (token) =>
+  requestJson(`${API_BASE}/weekly/stop/${token}`, { method: "POST" }, LOAD_TIMEOUT_MS);
+
 /** What a share link shows. Works signed out. */
 export const fetchShared = (token) => requestJson(`${API_BASE}/shared/${token}`, {}, LOAD_TIMEOUT_MS);
 
