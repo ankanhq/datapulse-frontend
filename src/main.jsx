@@ -7,10 +7,8 @@ import Layout from "./components/Layout";
 import Spinner from "./components/Spinner";
 import LegalPage from "./components/LegalPage";
 import { ensureAuthReady } from "./supabase";
-import "@fontsource/ibm-plex-sans/latin-400.css";
-import "@fontsource/ibm-plex-sans/latin-500.css";
-import "@fontsource/ibm-plex-sans/latin-600.css";
-import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "./index.css";
 
 const ReportView = lazy(() => import("./components/ReportView"));

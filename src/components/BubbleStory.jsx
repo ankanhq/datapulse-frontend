@@ -4,9 +4,10 @@ import { chartColors, useTheme } from "../theme";
 import { fmtDate, fmtNumber } from "../lib/format";
 import { prefersReducedMotion } from "./evidenceVisuals";
 
-// The sign-in page's demo: every bubble is one row of a sales file. The rows
-// start loose, then sort themselves three ways, and each arrangement is a
-// finding. Visitors can push the bubbles around and point at one to read it.
+// The sign-in page. Every bubble is one row of a sales file. The rows start
+// loose across the whole screen, near and far, then sort themselves three ways
+// beside the text, and each arrangement is a finding. Visitors can push the
+// bubbles around and point at one to read it.
 //
 // It plays through once and stops. Drawing also stops whenever nothing moves,
 // or the canvas is off screen, so an idle page costs nothing.
@@ -21,7 +22,7 @@ const STEP_MS = 4600;
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const ODD = 0; // index of the odd row in ROWS
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const FONT = '"IBM Plex Sans", sans-serif';
+const FONT = '"Geist Variable", sans-serif';
 
 /** Sunflower packing: the i-th of a tight round cluster. */
 const packed = (cx, cy, i, pitch) => {
@@ -29,64 +30,108 @@ const packed = (cx, cy, i, pitch) => {
   return [cx + d * Math.cos(i * GOLDEN), cy + d * Math.sin(i * GOLDEN)];
 };
 
-/** Where every bubble wants to be, and the labels to print, for one step. */
-function layout(step, w, h) {
-  const r = Math.max(3.4, Math.min(6.2, w / 105));
+const noise = (i, k) => (((i + 1) * k) % 101) / 101;
+
+/** Where every bubble wants to be, how big, how near, and the labels to print.
+ *  `stage` is the free area beside the text; `quiet` is the text's own area. */
+function layout(step, w, h, stage, quiet) {
+  const { x: X, y: Y, w: W, h: H } = stage;
+  const r = Math.max(4, Math.min(9.5, Math.min(W / 72, H / 62)));
   const pitch = r * 1.95;
   const targets = [];
   const labels = [];
-  const radii = ROWS.map((row, i) => (i === ODD ? r * 1.25 : r * (0.72 + 0.4 * Math.min(1, row[2] / 5000))));
+  let radii = ROWS.map((row, i) => (i === ODD ? r * 1.25 : r * (0.72 + 0.4 * Math.min(1, row[2] / 5000))));
+  let depth = ROWS.map(() => 1);
 
   if (step === 0) {
-    // An even, irregular scatter (low-discrepancy, so there are no clumps).
+    // The whole page, at three-ish distances. Behind the text only far ones.
     ROWS.forEach((_, i) => {
-      const u = (0.5 + i * 0.7548776662) % 1;
-      const v = (0.5 + i * 0.5698402909) % 1;
-      // A nudge per bubble breaks up the diagonal rows the sequence leaves.
-      const jx = (((i * 7919) % 97) / 97 - 0.5) * r * 5;
-      const jy = (((i * 6101) % 89) / 89 - 0.5) * r * 5;
-      targets.push([
-        Math.min(w - r * 2, Math.max(r * 2, r * 2 + u * (w - r * 4) + jx)),
-        Math.min(h - r * 2, Math.max(r * 2, r * 2 + v * (h - r * 4) + jy)),
-      ]);
+      const x = ((0.5 + i * 0.7548776662) % 1) * w + (noise(i, 37) - 0.5) * 60;
+      const y = ((0.5 + i * 0.5698402909) % 1) * h + (noise(i, 53) - 0.5) * 60;
+      targets.push([x, y]);
+      const behind = x > quiet.x - 20 && x < quiet.x + quiet.w + 20 && y > quiet.y - 20 && y < quiet.y + quiet.h + 20;
+      depth[i] = i === ODD ? 1 : behind ? 0.3 : 0.35 + noise(i, 71) ** 2 * 1.5;
     });
+    radii = radii.map((v, i) => v * (0.35 + depth[i] * 1.15));
+    targets[ODD] = [X + W * 0.55, Y + H * 0.45];
   } else if (step === 1) {
-    const cx = [0.27, 0.62, 0.62, 0.88].map((x) => x * w);
-    const cy = [0.5, 0.25, 0.74, 0.48].map((y) => y * h);
+    const wide = W > H * 0.9;
+    const cx = (wide ? [0.31, 0.7, 0.62, 0.88] : [0.38, 0.8, 0.28, 0.72]).map((v) => X + v * W);
+    const cy = (wide ? [0.47, 0.2, 0.76, 0.52] : [0.32, 0.2, 0.78, 0.72]).map((v) => Y + v * H);
     const seen = [0, 0, 0, 0];
     ROWS.forEach(([p]) => targets.push(packed(cx[p], cy[p], seen[p]++, pitch * 0.62)));
     seen.forEach((n, p) => {
-      const edge = pitch * 0.62 * Math.sqrt(n) + r * 2 + 10;
-      labels.push({ x: cx[p], y: Math.min(h - 8, cy[p] + edge), text: PRODUCTS[p], strong: p === 0 });
+      labels.push({ x: cx[p], y: cy[p] + pitch * 0.62 * Math.sqrt(n) + r * 2 + 12, text: PRODUCTS[p], strong: p === 0 });
     });
   } else if (step === 2) {
     const across = 3;
-    const col = w / 7;
-    const floor = h - 30;
+    const col = W / 7;
+    const floor = Y + H - 26;
     const most = Math.max(...DAYS.map((_, d) => ROWS.filter((x) => x[1] === d).length));
-    const gap = Math.min(pitch * 1.12, (floor - 10) / Math.ceil(most / across), (col * 0.8) / across);
+    const gap = Math.min(pitch * 1.12, (H - 40) / Math.ceil(most / across), (col * 0.86) / across);
+    const fit = Math.min(1, gap / (pitch * 1.02));
+    radii = radii.map((v) => v * fit);
     const seen = Array(7).fill(0);
     ROWS.forEach(([, d]) => {
       const n = seen[d]++;
-      targets.push([col * (d + 0.5) + ((n % across) - 1) * gap, floor - r - Math.floor(n / across) * gap]);
+      targets.push([X + col * (d + 0.5) + ((n % across) - 1) * gap, floor - r - Math.floor(n / across) * gap]);
     });
-    DAYS.forEach((d, i) => labels.push({ x: col * (i + 0.5), y: h - 10, text: d, strong: i === 2 }));
+    DAYS.forEach((d, i) => labels.push({ x: X + col * (i + 0.5), y: Y + H - 4, text: d, strong: i === 2 }));
   } else {
-    const big = Math.min(h * 0.27, w * 0.15);
+    // The crowd sinks back; the odd one comes right up to the glass.
     let n = 0;
-    ROWS.forEach((_, i) => targets.push(i === ODD ? [w * 0.76, h * 0.46] : packed(w * 0.27, h * 0.46, n++, pitch * 0.62)));
-    radii[ODD] = big;
-    labels.push({ x: w * 0.27, y: h - 10, text: "Every other sale" });
-    labels.push({ x: w * 0.76, y: h - 10, text: "Row 2,032", strong: true });
+    ROWS.forEach((_, i) => targets.push(i === ODD ? [X + W * 0.62, Y + H * 0.46] : packed(X + W * 0.24, Y + H * 0.66, n++, pitch * 0.5)));
+    depth = ROWS.map((_, i) => (i === ODD ? 1 : 0.55));
+    radii = radii.map((v) => v * 0.8);
+    radii[ODD] = Math.min(H * 0.36, W * 0.29);
   }
-  return { targets, labels, radii };
+  return { targets, labels, radii, depth };
 }
 
-export default function BubbleStory() {
+/** A lit glass ball, drawn once per colour and blur, then stamped. */
+function ball(hex, blur = 0) {
+  const n = 160;
+  const m = n / 2;
+  const R = m - 14;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d");
+  if (blur) g.filter = `blur(${blur}px)`;
+  const rgb = hex.startsWith("#") ? [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)) : hex.match(/\d+/g).slice(0, 3).map(Number);
+  const mix = (to, t) => `rgb(${rgb.map((v, k) => Math.round(v + (to[k] - v) * t)).join(" ")})`;
+  const body = g.createRadialGradient(m - R * 0.35, m - R * 0.45, R * 0.05, m, m, R);
+  body.addColorStop(0, mix([255, 255, 255], 0.62));
+  body.addColorStop(0.32, mix([255, 255, 255], 0.14));
+  body.addColorStop(0.7, mix([0, 20, 40], 0.12));
+  body.addColorStop(0.93, mix([0, 20, 40], 0.42));
+  body.addColorStop(1, mix([255, 255, 255], 0.2));
+  g.fillStyle = body;
+  g.beginPath();
+  g.arc(m, m, R, 0, Math.PI * 2);
+  g.fill();
+  // Light bouncing up from below, then the window glint.
+  const under = g.createRadialGradient(m + R * 0.25, m + R * 0.7, 0, m + R * 0.25, m + R * 0.7, R * 0.75);
+  under.addColorStop(0, "rgb(255 255 255 / 0.34)");
+  under.addColorStop(1, "rgb(255 255 255 / 0)");
+  g.save();
+  g.clip();
+  g.fillStyle = under;
+  g.fillRect(0, 0, n, n);
+  g.restore();
+  g.fillStyle = "rgb(255 255 255 / 0.8)";
+  g.beginPath();
+  g.ellipse(m - R * 0.38, m - R * 0.48, R * 0.2, R * 0.11, -0.65, 0, Math.PI * 2);
+  g.fill();
+  return { img: c, scale: n / 2 / R };
+}
+
+export default function BubbleStory({ children }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
   const [tip, setTip] = useState(null); // { x, y, row }
+  const rootRef = useRef(null);
+  const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const sim = useRef(null); // the live simulation; see the effect below
 
@@ -96,25 +141,34 @@ export default function BubbleStory() {
     const ctx = canvas.getContext("2d");
     const still = prefersReducedMotion();
     const s = {
-      step: 0, w: 0, h: 0, plan: null, colors: null, pointer: null, labelAlpha: 0, frame: 0, visible: true, last: 0,
-      dots: ROWS.map((_, i) => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, lag: (i * 0.618) % 1 })),
+      step: 0, w: 0, h: 0, plan: null, colors: null, pointer: null, labelAlpha: 0, frame: 0, visible: true, last: 0, look: { x: 0, y: 0, tx: 0, ty: 0 },
+      dots: ROWS.map((_, i) => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, z: 1, lag: (i * 0.618) % 1 })),
     };
     sim.current = s;
+    s.order = ROWS.map((_, i) => i).filter((i) => i !== ODD);
 
     s.wake = () => {
-      if (!s.frame && s.visible && s.plan) {
+      if (!s.frame && s.visible && s.plan && s.looks) {
         s.last = performance.now();
         s.frame = requestAnimationFrame(tick);
       }
     };
     s.arrange = (snap = false) => {
-      s.plan = layout(s.step, s.w, s.h);
+      const root = canvas.getBoundingClientRect();
+      const rect = (el) => {
+        const b = el.getBoundingClientRect();
+        return { x: b.left - root.left, y: b.top - root.top, w: b.width, h: b.height };
+      };
+      s.stage = rect(stageRef.current);
+      s.plan = layout(s.step, s.w, s.h, s.stage, rect(rootRef.current.querySelector("[data-quiet]")));
+      s.order.sort((a, b) => s.plan.depth[a] - s.plan.depth[b]);
       s.since = performance.now();
       s.labelAlpha = still || snap ? 1 : 0;
       if (still || snap) {
         s.dots.forEach((d, i) => {
           [d.x, d.y] = s.plan.targets[i];
           d.r = s.plan.radii[i];
+          d.z = s.plan.depth[i];
           d.vx = d.vy = 0;
         });
       }
@@ -130,8 +184,8 @@ export default function BubbleStory() {
         if (age < d.lag * 0.45) { busy = true; return; }
         let [tx, ty] = s.plan.targets[i];
         if (loose) {
-          tx += Math.sin(now / 1900 + i * 1.7) * 7;
-          ty += Math.cos(now / 2300 + i * 2.3) * 7;
+          tx += Math.sin(now / 1900 + i * 1.7) * 9 * d.z;
+          ty += Math.cos(now / 2300 + i * 2.3) * 12 * d.z;
         }
         let ax = (tx - d.x) * 46;
         let ay = (ty - d.y) * 46;
@@ -139,9 +193,9 @@ export default function BubbleStory() {
           const px = d.x - s.pointer.x;
           const py = d.y - s.pointer.y;
           const dist = Math.hypot(px, py) || 1;
-          const reach = 62 + d.r;
+          const reach = 84 + d.r * 0.6;
           if (dist < reach) {
-            const push = ((reach - dist) / reach) * 5200;
+            const push = ((reach - dist) / reach) * 6400;
             ax += (px / dist) * push;
             ay += (py / dist) * push;
           }
@@ -152,45 +206,59 @@ export default function BubbleStory() {
         d.x += d.vx * dt;
         d.y += d.vy * dt;
         d.r += (s.plan.radii[i] - d.r) * Math.min(1, dt * 6);
+        d.z += (s.plan.depth[i] - d.z) * Math.min(1, dt * 5);
         if (Math.abs(d.vx) + Math.abs(d.vy) > 0.6 || Math.abs(s.plan.radii[i] - d.r) > 0.05) busy = true;
       });
       if (age > 0.7 && s.labelAlpha < 1) s.labelAlpha = Math.min(1, s.labelAlpha + dt * 3);
-      return busy || loose || s.labelAlpha < 1;
+      // Near bubbles slide further than far ones as the pointer moves.
+      const L = s.look;
+      L.x += (L.tx - L.x) * Math.min(1, dt * 4);
+      L.y += (L.ty - L.y) * Math.min(1, dt * 4);
+      const looking = Math.abs(L.tx - L.x) + Math.abs(L.ty - L.y) > 0.002;
+      return busy || loose || looking || s.labelAlpha < 1;
     }
 
     function draw() {
       const c = s.colors;
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
       ctx.clearRect(0, 0, s.w, s.h);
-      const circle = (d, r = d.r) => { ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0, r), 0, Math.PI * 2); };
-      s.dots.forEach((d, i) => {
-        if (i === ODD) return;
-        ctx.globalAlpha = s.step === 3 ? 0.5 : s.step === 2 && ROWS[i][1] !== 2 ? 0.45 : 0.9;
-        ctx.fillStyle = s.step === 3 ? c.muted : c.series[ROWS[i][0]];
-        circle(d);
-        ctx.fill();
+      const shift = (d) => [d.x + s.look.x * 26 * (d.z - 0.7), d.y + s.look.y * 18 * (d.z - 0.7)];
+      const stamp = (d, look) => {
+        const [x, y] = shift(d);
+        const size = Math.max(0, d.r) * look.scale * 2;
+        ctx.drawImage(look.img, x - size / 2, y - size / 2, size, size);
+      };
+      s.order.forEach((i) => {
+        const d = s.dots[i];
+        const p = s.step === 3 ? 4 : ROWS[i][0];
+        const fade = s.step === 2 && ROWS[i][1] !== 2 ? 0.42 : 1;
+        ctx.globalAlpha = fade * Math.min(1, 0.12 + d.z * 0.95);
+        stamp(d, d.z < 0.5 ? s.looks.far[p] : d.z > 1.55 ? s.looks.close[p] : s.looks.sharp[p]);
       });
       // The odd row is highlighter yellow all along, for anyone who looks closely.
       ctx.globalAlpha = 1;
       const odd = s.dots[ODD];
-      ctx.fillStyle = c.marker;
-      ctx.strokeStyle = c.markerInk;
-      ctx.lineWidth = 1.5;
-      circle(odd);
-      ctx.fill();
-      ctx.stroke();
+      const [ox, oy] = shift(odd);
+      const halo = ctx.createRadialGradient(ox, oy, odd.r * 0.6, ox, oy, odd.r * 2.1);
+      halo.addColorStop(0, c.halo);
+      halo.addColorStop(1, "rgb(255 216 77 / 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(ox - odd.r * 2.1, oy - odd.r * 2.1, odd.r * 4.2, odd.r * 4.2);
+      stamp(odd, s.looks.odd);
       ctx.textAlign = "center";
       ctx.globalAlpha = s.labelAlpha;
       if (s.step === 3) {
         ctx.fillStyle = c.markerInk;
         ctx.textBaseline = "middle";
-        ctx.font = `600 ${Math.round(odd.r * 0.42)}px ${FONT}`;
-        ctx.fillText("500,000", odd.x, odd.y);
+        ctx.font = `600 ${Math.round(odd.r * 0.46)}px "Bricolage Grotesque Variable", ${FONT}`;
+        ctx.fillText("500,000", ox, oy);
+        ctx.font = `500 ${Math.max(11, Math.round(odd.r * 0.12))}px ${FONT}`;
+        ctx.fillText("row 2,032", ox, oy + odd.r * 0.36);
       }
       ctx.textBaseline = "alphabetic";
       s.plan.labels.forEach((l) => {
         ctx.fillStyle = l.strong ? c.ink : c.text;
-        ctx.font = `${l.strong ? 600 : 400} 13px ${FONT}`;
+        ctx.font = `${l.strong ? 600 : 400} 14px ${FONT}`;
         ctx.fillText(l.text, l.x, l.y);
       });
       ctx.globalAlpha = 1;
@@ -198,7 +266,8 @@ export default function BubbleStory() {
 
     function tick(now) {
       s.frame = 0;
-      const dt = Math.min(0.032, (now - s.last) / 1000);
+      // A frame can be stamped just before the wake-up that asked for it.
+      const dt = Math.max(0, Math.min(0.032, (now - s.last) / 1000));
       s.last = now;
       const busy = still ? false : move(now, dt);
       draw();
@@ -235,7 +304,15 @@ export default function BubbleStory() {
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const v = (name) => `rgb(${css.getPropertyValue(name)})`;
-    sim.current.colors = { ...chartColors(theme), marker: v("--marker"), markerInk: v("--marker-ink"), ink: v("--slate-50") };
+    const c = { ...chartColors(theme), markerInk: v("--marker-ink"), ink: v("--slate-50"), halo: theme === "dark" ? "rgb(255 216 77 / 0.34)" : "rgb(255 190 30 / 0.3)" };
+    const five = [...c.series.slice(0, 4), theme === "dark" ? "#3D6470" : "#9DB6BC"];
+    sim.current.colors = c;
+    sim.current.looks = {
+      sharp: five.map((x) => ball(x)),
+      far: five.map((x) => ball(x, 6)),
+      close: five.map((x) => ball(x, 3)),
+      odd: ball("#FFD84D"),
+    };
     sim.current.wake();
   }, [theme]);
 
@@ -262,85 +339,96 @@ export default function BubbleStory() {
     const s = sim.current;
     const box = canvasRef.current.getBoundingClientRect();
     const p = { x: e.clientX - box.left, y: e.clientY - box.top };
+    s.look.tx = (0.5 - p.x / box.width) * 2;
+    s.look.ty = (0.5 - p.y / box.height) * 2;
+    // Leave the bubbles alone while someone is using a button or field.
+    const free = !e.target.closest("button, a, input, form");
     // Read the bubble nearest the pointer before the push moves it away.
     let best = null;
-    s.dots.forEach((d, i) => {
-      const gap = Math.hypot(d.x - p.x, d.y - p.y) - d.r;
-      if (gap < 26 && (!best || gap < best.gap)) best = { gap, i };
-    });
-    s.pointer = p;
+    if (free && s.stage && p.x > s.stage.x && p.y > s.stage.y) {
+      s.dots.forEach((d, i) => {
+        const gap = Math.hypot(d.x - p.x, d.y - p.y) - d.r;
+        if (d.z > 0.5 && gap < 22 && (!best || gap < best.gap)) best = { gap, i };
+      });
+    }
+    s.pointer = free ? p : null;
     s.wake();
-    setTip(best ? { ...p, row: ROWS[best.i], flip: p.x > box.width * 0.6 } : null);
+    setTip(best ? { ...p, row: ROWS[best.i], flip: p.x > box.width - 240 } : null);
   }
   function onLeave() {
-    sim.current.pointer = null;
-    sim.current.wake();
+    const s = sim.current;
+    s.pointer = null;
+    s.look.tx = s.look.ty = 0;
+    s.wake();
     setTip(null);
   }
 
   const current = STEPS[step];
   return (
-    <section aria-label="What DataPulse does, shown with made-up sales data" className="panel overflow-hidden">
-      <div className="min-h-[6.25rem] px-5 pt-4 sm:min-h-[5.5rem]">
-        <p className="font-display text-xl font-semibold leading-snug text-slate-50">
-          {step === 3 ? <span className="rounded-sm bg-marker px-1 text-marker-ink">{current.title}</span> : current.title}
-        </p>
-        <p className="mt-1 text-[15px] leading-snug text-slate-300">{current.text}</p>
-      </div>
+    <main
+      ref={rootRef}
+      onPointerMove={onPointer}
+      onPointerDown={onPointer}
+      onPointerLeave={onLeave}
+      onPointerCancel={onLeave}
+      className="relative isolate min-h-screen overflow-hidden"
+    >
+      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full" />
 
-      <div className="relative">
-        <canvas
-          ref={canvasRef}
-          role="img"
-          aria-label={`${current.title}. ${current.text}`}
-          onPointerMove={onPointer}
-          onPointerDown={onPointer}
-          onPointerLeave={onLeave}
-          onPointerCancel={onLeave}
-          className="block h-[250px] w-full touch-pan-y sm:h-[290px]"
-        />
-        {tip && (
-          <div
-            className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-900"
-            style={{ left: tip.x, top: tip.y, transform: `translate(${tip.flip ? "calc(-100% - 14px)" : "14px"}, -50%)` }}
-          >
-            <strong className="font-semibold">{fmtNumber(tip.row[2])}</strong> {PRODUCTS[tip.row[0]]}, {REGIONS[tip.row[4]]}
-            <br />
-            {fmtDate(dateOf(tip.row[5]))}, {tip.row[3]} units
+      <div className="mx-auto grid min-h-screen max-w-[1480px] px-5 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-8">
+        <div className="flex min-w-0 flex-col py-5 lg:py-7">{children}</div>
+
+        <section aria-label="What DataPulse does, shown with made-up sales data" className="flex min-h-[34rem] min-w-0 flex-col pb-6 lg:min-h-0 lg:py-7">
+          <div ref={stageRef} role="img" aria-label={`${current.title}. ${current.text}`} className="min-h-[19rem] flex-1 lg:mt-14" />
+
+          <div className="glass mt-6 rounded-[28px] p-5 sm:p-6">
+            <div key={step} className="animate-view-in min-h-[5.5rem]">
+              <p className={`font-display text-2xl font-semibold leading-tight sm:text-[1.75rem] ${step === 3 ? "text-marker-text" : "text-slate-50"}`}>{current.title}</p>
+              <p className="mt-1.5 text-[15px] leading-snug text-slate-300">{current.text}</p>
+            </div>
+            <div className="-mx-1.5 mt-4 flex items-center sm:mx-0 sm:gap-1.5">
+              {STEPS.map((x, i) => (
+                <button
+                  key={x.tab}
+                  type="button"
+                  aria-pressed={i === step}
+                  onClick={() => { setPlaying(false); setStep(i); }}
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 ${
+                    i === step ? "bg-slate-50 text-slate-950" : "text-slate-300 hover:bg-slate-800 hover:text-slate-50"
+                  }`}
+                >
+                  {x.tab}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!playing && step === STEPS.length - 1) setStep(0);
+                  setPlaying(!playing);
+                }}
+                className="ml-auto rounded-full px-2 py-1.5 text-[13px] text-slate-300 hover:text-slate-50"
+              >
+                {playing ? "Pause" : step === STEPS.length - 1 ? "Replay" : "Play"}
+              </button>
+            </div>
           </div>
-        )}
+        </section>
       </div>
 
-      <div className="flex flex-wrap items-center gap-0.5 border-t border-slate-800 px-2 py-2 sm:gap-1 sm:px-3">
-        {STEPS.map((x, i) => (
-          <button
-            key={x.tab}
-            type="button"
-            aria-pressed={i === step}
-            onClick={() => { setPlaying(false); setStep(i); }}
-            className={`rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors sm:px-2.5 sm:text-sm ${
-              i === step ? "bg-pulse-500/10 text-pulse-300" : "text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-            }`}
-          >
-            {x.tab}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            if (!playing && step === STEPS.length - 1) setStep(0);
-            setPlaying(!playing);
-          }}
-          className="ml-auto rounded-md px-2 py-1.5 text-[13px] text-slate-400 sm:px-2.5 sm:text-sm hover:bg-slate-800 hover:text-slate-100"
+      {tip && (
+        <div
+          className="pointer-events-none absolute z-10 whitespace-nowrap rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-950 shadow-lg"
+          style={{ left: tip.x, top: tip.y, transform: `translate(${tip.flip ? "calc(-100% - 18px)" : "18px"}, -50%)` }}
         >
-          {playing ? "Pause" : step === STEPS.length - 1 ? "Replay" : "Play"}
-        </button>
-      </div>
-    </section>
+          <strong className="text-sm font-semibold">{fmtNumber(tip.row[2])}</strong> {PRODUCTS[tip.row[0]]}, {REGIONS[tip.row[4]]}
+          <br />
+          {fmtDate(dateOf(tip.row[5]))}, {tip.row[3]} units
+        </div>
+      )}
+    </main>
   );
 }
 
 function dateOf(days) {
-  const d = new Date(Date.UTC(2026, 5, 26 + days));
-  return d.toISOString().slice(0, 10);
+  return new Date(Date.UTC(2026, 5, 26 + days)).toISOString().slice(0, 10);
 }

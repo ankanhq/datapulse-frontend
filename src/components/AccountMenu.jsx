@@ -97,11 +97,11 @@ export default function AccountMenu({ user, onSignOut }) {
       <button
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+        className="flex items-center gap-2 rounded-full bg-slate-800 py-1.5 pl-1.5 pr-3 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-pulse-500/15 text-xs font-semibold uppercase text-pulse-300">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pulse-500/15 text-xs font-semibold uppercase text-pulse-300">
           {(label || "?").charAt(0)}
         </span>
         <span className="hidden max-w-[32vw] truncate sm:inline" title={label}>
@@ -115,7 +115,7 @@ export default function AccountMenu({ user, onSignOut }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-xl shadow-black/50"
+          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl bg-slate-950/50 shadow-xl shadow-black/50"
         >
           <div className="border-b border-slate-800 px-4 py-3">
             <p className="text-xs text-slate-500">{guest ? "Exploring as" : "Signed in as"}</p>
@@ -162,7 +162,7 @@ export default function AccountMenu({ user, onSignOut }) {
                       <button
                         type="submit"
                         disabled={savingName}
-                        className="inline-flex flex-1 items-center justify-center rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex flex-1 items-center justify-center rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-accent-ink transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {savingName ? "Saving…" : "Save"}
                       </button>

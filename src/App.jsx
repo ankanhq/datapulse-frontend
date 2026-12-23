@@ -50,29 +50,30 @@ const VIEWS = [
   { id: "data", label: "Data", icon: "table" },
 ];
 
-/** Side navigation on wide screens, a scrolling tab row on narrow ones. */
+/** A floating dock, in thumb reach on phones and out of the data's way elsewhere. */
 function ViewNav({ view, onChange }) {
+  const at = VIEWS.findIndex((v) => v.id === view);
   return (
-    <nav aria-label="Dataset views" className="-mx-4 flex gap-1 overflow-x-auto border-b border-slate-800 px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-20 lg:w-44 lg:shrink-0 lg:flex-col lg:self-start lg:border-0">
-      {VIEWS.map((v) => {
-        const active = v.id === view;
-        return (
-          <button
-            key={v.id}
-            type="button"
-            aria-current={active ? "page" : undefined}
-            onClick={() => onChange(v.id)}
-            className={`flex items-center gap-2.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors lg:rounded-md lg:border-0 lg:py-2 ${
-              active
-                ? "border-pulse-400 text-pulse-300 lg:bg-pulse-500/10"
-                : "border-transparent text-slate-400 hover:text-slate-100 lg:hover:bg-slate-800"
-            }`}
-          >
-            <span className="hidden sm:block"><Icon name={v.icon} className="h-[18px] w-[18px]" /></span>
-            {v.label}
-          </button>
-        );
-      })}
+    <nav aria-label="Dataset views" className="glass fixed inset-x-0 bottom-5 z-30 mx-auto grid w-[min(26rem,calc(100vw-1.5rem))] grid-cols-4 rounded-full p-1.5">
+      <span
+        aria-hidden="true"
+        className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-0.75rem)/4)] rounded-full bg-pulse-500 transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
+        style={{ transform: `translateX(${at * 100}%)` }}
+      />
+      {VIEWS.map((v) => (
+        <button
+          key={v.id}
+          type="button"
+          aria-current={v.id === view ? "page" : undefined}
+          onClick={() => onChange(v.id)}
+          className={`relative flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition-colors duration-300 ${
+            v.id === view ? "text-accent-ink" : "text-slate-300 hover:text-slate-50"
+          }`}
+        >
+          <span className="hidden sm:block"><Icon name={v.icon} className="h-[18px] w-[18px]" /></span>
+          {v.label}
+        </button>
+      ))}
     </nav>
   );
 }
@@ -173,13 +174,13 @@ export default function App({ user = null, onSignOut = null }) {
 
   const id = dataset.dataset_id;
   const pane = (name, node) =>
-    visited.has(name) ? <div key={`${name}-${id}`} hidden={view !== name}>{node}</div> : null;
+    visited.has(name) ? <div key={`${name}-${id}`} hidden={view !== name} className="animate-view-in">{node}</div> : null;
 
   return (
     <Layout user={user} onSignOut={onSignOut}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="mb-7 mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold text-slate-50" title={dataset.source_url || dataset.name}>
+          <h1 className="truncate text-3xl font-semibold text-slate-50 sm:text-4xl" title={dataset.source_url || dataset.name}>
             {dataset.name}
           </h1>
           <p className="mt-0.5 text-sm text-slate-400">
@@ -220,9 +221,9 @@ export default function App({ user = null, onSignOut = null }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-        <ViewNav view={view} onChange={openView} />
-        <div className="min-w-0 flex-1">
+      <ViewNav view={view} onChange={openView} />
+      <div>
+        <div className="min-w-0">
           <Suspense fallback={<Spinner label="Loading…" />}>
             {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} />)}
             {pane(

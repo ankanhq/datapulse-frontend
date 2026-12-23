@@ -225,9 +225,9 @@ async function copyText(text) {
 function StatCard({ label, value, tone = "default" }) {
   const toneClass = tone === "good" ? "text-emerald-300" : tone === "bad" ? "text-orange-300" : "text-slate-50";
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+    <div className="panel p-5">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${toneClass}`}>{value}</p>
+      <p className={`mt-1 font-display text-3xl font-semibold tracking-tight ${toneClass}`}>{value}</p>
     </div>
   );
 }
@@ -447,7 +447,7 @@ export default function CompareMode({ dataset, columns }) {
           </div>
 
           <div className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+            <div className="panel p-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Metric">
                   <select className={inputClass} value={agg} onChange={(e) => setAgg(e.target.value)}>
@@ -525,7 +525,7 @@ export default function CompareMode({ dataset, columns }) {
               )}
 
               {mode === "dataset" && (
-                <div className="mt-4 rounded-lg border border-dashed border-slate-700 bg-slate-900 p-3">
+                <div className="mt-4 rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-3">
                   <label className="block text-xs font-medium text-slate-500" htmlFor="compare-file">
                     Current dataset
                   </label>
@@ -535,14 +535,14 @@ export default function CompareMode({ dataset, columns }) {
                       type="file"
                       accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                       onChange={(e) => handlePeerUpload(e.target.files?.[0])}
-                      className="block text-sm text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-pulse-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-pulse-600"
+                      className="block text-sm text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-pulse-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-accent-ink hover:file:bg-pulse-600"
                     />
                     {peerBusy && <Spinner label="Loading dataset…" />}
                     {peerDataset && <span className="text-sm text-emerald-300">{peerDataset.name} loaded</span>}
                   </div>
                   {peerError && <p className="mt-2 text-sm text-red-400">{peerError}</p>}
                   {peerWarning && (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
+                    <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
                       <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M12 9v4m0 4h.01M10.3 3.86l-8.5 14.7A2 2 0 003.5 21h17a2 2 0 001.7-2.44l-8.5-14.7a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
@@ -557,7 +557,7 @@ export default function CompareMode({ dataset, columns }) {
               )}
             </div>
 
-            <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+            <div className="panel p-5">
               <p className="text-xs text-slate-500">Comparing</p>
               <h3 className="mt-1 font-semibold text-slate-100">{metricTitle}</h3>
               <p className="mt-2 text-sm text-slate-400">
@@ -569,11 +569,11 @@ export default function CompareMode({ dataset, columns }) {
           </div>
 
           {!canCompare && (
-            <p className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">
+            <p className="panel p-5 text-sm text-slate-400">
               Choose a valid baseline and current slice to generate the comparison.
             </p>
           )}
-          {error && <p className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error.message}</p>}
+          {error && <p className="rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error.message}</p>}
 
           {canCompare && !error && (
             <div className="space-y-5">
@@ -585,7 +585,7 @@ export default function CompareMode({ dataset, columns }) {
               </div>
 
               <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-                <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+                <div className="panel p-5">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <h3 className="font-semibold text-slate-100">{seriesData ? "Over time" : "Change by group"}</h3>
                     {isLoading && <Spinner label="Comparing…" />}
@@ -596,7 +596,7 @@ export default function CompareMode({ dataset, columns }) {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+                  <div className="panel p-5">
                     <h3 className="font-semibold text-slate-100">Why it changed</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-300">{comparison.narrative}</p>
                   </div>
@@ -645,7 +645,7 @@ function Field({ label, children }) {
 
 function RangeFields({ title, start, end, onStart, onEnd }) {
   return (
-    <fieldset className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+    <fieldset className="rounded-2xl bg-slate-950/50 p-3">
       <legend className="px-1 text-xs font-medium text-slate-500">{title}</legend>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <Field label="Start">
@@ -666,7 +666,7 @@ function ModeButton({ active, disabled, onClick, children }) {
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`${active ? "border-pulse-500 bg-pulse-500/15 text-pulse-200" : "border-slate-700 bg-slate-900 text-slate-200"} inline-flex rounded-md border px-3 py-1.5 text-sm font-medium transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40`}
+      className={`${active ? "border-pulse-500 bg-pulse-500/15 text-pulse-200" : "border-slate-700 bg-slate-900 text-slate-200"} inline-flex rounded-full border px-4 py-2 text-sm font-medium transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {children}
     </button>
@@ -675,7 +675,7 @@ function ModeButton({ active, disabled, onClick, children }) {
 
 function DriverList({ title, rows, agg, empty }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+    <div className="panel p-5">
       <h3 className="font-semibold text-slate-100">{title}</h3>
       {rows.length ? (
         <div className="mt-3 space-y-2">

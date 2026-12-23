@@ -140,7 +140,7 @@ function ScoreInfo() {
           <span className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <span
             role="dialog"
-            className="absolute left-0 z-30 mt-2 block w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 text-left shadow-xl shadow-black/40"
+            className="absolute left-0 z-30 mt-2 block w-72 rounded-2xl border border-slate-700 bg-slate-900 p-3 text-left shadow-xl shadow-black/40"
           >
             <span className="block text-xs font-semibold text-emerald-300">Confidence (0–100%)</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">
@@ -335,7 +335,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
             ) : rowsQuery.isLoading ? (
               <Spinner label="Loading the proof rows…" />
             ) : rowsQuery.isError ? (
-              <div className="rounded-lg border border-red-900 bg-red-950/40 p-3">
+              <div className="rounded-2xl border border-red-900 bg-red-950/40 p-3">
                 <p className="text-sm text-red-200">Couldn’t load the proof rows.</p>
                 <p className="mt-1 text-xs text-red-300">{rowsQuery.error.message}</p>
                 <button
@@ -352,7 +352,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
                  have nothing to stick to and would scroll away with the drawer.
                  Sticky sits on the th cells (not thead) for Safari, and the
                  background must be opaque or rows show through it. */
-              <div className="max-h-[55vh] overflow-auto rounded-lg border border-slate-800">
+              <div className="max-h-[55vh] overflow-auto rounded-2xl border border-slate-800">
                 <table className="w-full text-left text-[13px]">
                   <thead className="text-slate-300">
                     <tr>
@@ -382,7 +382,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
             <h4 className="mb-2 text-sm font-semibold text-slate-200">The numbers</h4>
             <dl className="grid gap-2 sm:grid-cols-2">
               {Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)).map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+                <div key={k} className="rounded-2xl bg-slate-950/50 p-2.5">
                   <dt className="text-xs text-slate-500">{k.replace(/_/g, " ")}</dt>
                   <dd className="mt-0.5 break-words text-sm"><MetricValue value={v} /></dd>
                 </div>
@@ -506,7 +506,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
         </div>
 
         {(shareUrl || shareError) && (
-          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3">
+          <div className="mt-3 rounded-2xl bg-slate-950/50 p-3">
             {shareError ? (
               <p className="text-sm text-red-400">{shareError}</p>
             ) : (
@@ -548,7 +548,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
       </div>
 
       {isError ? (
-        <div className="rounded-lg border border-red-900 bg-red-950/40 p-4">
+        <div className="rounded-2xl border border-red-900 bg-red-950/40 p-4">
           <p className="text-sm font-medium text-red-200">Couldn’t compute insights</p>
           <p className="mt-1 text-sm text-red-300">{error.message}</p>
           <p className="mt-1 text-xs text-red-300/70">
@@ -564,7 +564,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
           </button>
         </div>
       ) : isLoading ? (
-        <div className="rounded-lg border border-slate-800 bg-slate-900 p-8">
+        <div className="rounded-2xl bg-slate-950/50 p-8">
           <Spinner
             label={
               waking
@@ -580,7 +580,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
           {execCard && <p className="max-w-prose text-[15px] leading-relaxed text-slate-300">{execCard.explanation}</p>}
 
           {meaningfulCount === 0 && (
-            <div className="rounded-lg border border-amber-700/40 bg-amber-950/30 p-4 sm:p-5">
+            <div className="rounded-2xl border border-amber-700/40 bg-amber-950/30 p-4 sm:p-5">
               <p className="text-sm font-medium text-amber-100">
                 No high-confidence insights for this slice
               </p>
@@ -616,7 +616,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
           })}
 
           {data.follow_up_questions?.length > 0 && (
-            <div className="rounded-lg border border-slate-800 bg-slate-900 p-4 sm:p-5">
+            <div className="rounded-2xl bg-slate-950/50 p-4 sm:p-5">
               <h3 className="text-base font-semibold text-slate-100">Questions worth asking next</h3>
               <ul className="mt-3 space-y-2">
                 {data.follow_up_questions.map((q, i) => (

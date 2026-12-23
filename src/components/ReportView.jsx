@@ -51,7 +51,7 @@ function Card({ insight }) {
   // tucked behind a "Show the math" toggle, mirroring the live dashboard.
   const [showMath, setShowMath] = useState(false);
   return (
-    <article id={`insight-${insight.id}`} className="rounded-lg border border-slate-700/70 bg-slate-900 p-4 sm:p-5">
+    <article id={`insight-${insight.id}`} className="rounded-2xl border border-slate-700/70 bg-slate-900 p-4 sm:p-5">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <h4 className="text-base font-semibold text-slate-50">{cleanTitle(insight.title)}</h4>
         {!insight.is_limitation && (
@@ -83,7 +83,7 @@ function Card({ insight }) {
       )}
       <InsightVisual metrics={metrics} />
       {insight.why_it_matters && (
-        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3">
+        <div className="mt-3 rounded-2xl bg-slate-950/50 p-3">
           <p className="text-xs font-semibold text-pulse-300">Why this matters</p>
           <p className="mt-1 text-sm leading-6 text-slate-300">{insight.why_it_matters}</p>
         </div>
@@ -95,7 +95,7 @@ function Card({ insight }) {
           </summary>
           <dl className="mt-2 grid gap-2 sm:grid-cols-2">
             {Object.entries(metrics).map(([k, v]) => (
-              <div key={k} className="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+              <div key={k} className="rounded-2xl bg-slate-950/50 p-2.5">
                 <dt className="text-xs text-slate-500">{k.replace(/_/g, " ")}</dt>
                 <dd className="mt-0.5 break-words text-sm text-slate-100">
                   {v !== null && typeof v === "object" ? (
@@ -129,13 +129,13 @@ export default function ReportView({ token }) {
   });
 
   if (isLoading) {
-    return <div className="rounded-lg border border-slate-800 bg-slate-900 p-8"><Spinner label="Loading shared report…" /></div>;
+    return <div className="rounded-2xl bg-slate-950/50 p-8"><Spinner label="Loading shared report…" /></div>;
   }
   if (isError) {
     return (
-      <div className="mx-auto max-w-2xl rounded-lg border border-red-900 bg-red-950/40 p-6 text-center">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-red-900 bg-red-950/40 p-6 text-center">
         <p className="text-sm text-red-300">{error.message}</p>
-        <a href="/" className="mt-4 inline-block rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-white hover:bg-pulse-600">
+        <a href="/" className="mt-4 inline-block rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-accent-ink hover:bg-pulse-600">
           Open DataPulse
         </a>
       </div>
@@ -150,7 +150,7 @@ export default function ReportView({ token }) {
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="rounded-lg border border-pulse-500/30 bg-slate-900 p-5">
+      <div className="rounded-2xl border border-pulse-500/30 bg-slate-900 p-5">
         <h2 className="mt-1 text-xl font-semibold text-slate-50">
           {data.dataset_name || "Saved report"}
         </h2>
@@ -184,7 +184,7 @@ export default function ReportView({ token }) {
       })}
 
       {report.follow_up_questions?.length > 0 && (
-        <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
+        <div className="rounded-2xl bg-slate-950/50 p-5">
           <h3 className="text-base font-semibold text-slate-100">Questions worth asking next</h3>
           <ul className="mt-3 space-y-2">
             {report.follow_up_questions.map((q, i) => (
@@ -202,7 +202,7 @@ export default function ReportView({ token }) {
 
 function Chip({ label, value }) {
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2">
+    <div className="rounded-2xl border border-slate-700 bg-slate-800/60 px-3 py-2">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-0.5 text-sm font-semibold text-slate-100">{value}</p>
     </div>

@@ -244,8 +244,8 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   return (
     <div className="mx-auto grid max-w-5xl gap-x-12 gap-y-10 py-4 sm:py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0">
-      <h1 className="text-3xl font-bold text-slate-50" style={{ letterSpacing: "-0.025em" }}>Open a spreadsheet</h1>
-      <p className="mt-2 max-w-prose text-[15px] text-slate-300">
+      <h1 className="text-5xl font-semibold leading-none text-slate-50 sm:text-6xl" style={{ letterSpacing: "-0.04em" }}>Open a spreadsheet</h1>
+      <p className="mt-4 max-w-prose text-lg text-slate-300">
         You'll get a chart, the findings that stand out, and the rows behind each one.
       </p>
 
@@ -268,7 +268,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && inputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-14 text-center transition-colors ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-[28px] border-2 border-dashed px-6 py-24 text-center transition-colors ${
             dragging
               ? "border-pulse-500 bg-pulse-500/10"
               : "border-slate-700 bg-slate-900 hover:border-slate-600 hover:bg-slate-900"
@@ -295,7 +295,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         </div>
       ) : mode === "paste" ? (
         /* Paste box */
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
+        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
           <textarea
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
@@ -303,7 +303,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             spellCheck={false}
             rows={9}
             placeholder={PASTE_PLACEHOLDER}
-            className="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
@@ -321,7 +321,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         </div>
       ) : (
         /* Google Sheet (published CSV link) */
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
+        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
           <label className="block text-sm font-medium text-slate-200">Published CSV link</label>
           <p className="mt-1 text-xs text-slate-400">
             In Google Sheets: <span className="text-slate-300">File → Share → Publish to web → </span>
@@ -338,7 +338,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               disabled={busy === "url"}
               spellCheck={false}
               placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"
-              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+              className="min-w-0 flex-1 rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
             />
             <button
               type="button"
@@ -349,7 +349,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               {busy === "url" ? (waking ? WAKING_LABEL : "Loading sheet…") : "Open sheet"}
             </button>
           </div>
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-700/40 bg-amber-950/30 p-2.5">
+          <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/40 bg-amber-950/30 p-2.5">
             <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -362,7 +362,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       )}
 
       {error && (
-        <div className="mt-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
+        <div className="mt-4 rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
           <p>{error}</p>
           {retryAction && (
             <button

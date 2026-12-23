@@ -91,7 +91,7 @@ export default function GuestBanner() {
   }
 
   const pill =
-    "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium " +
+    "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium " +
     "transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
 
   if (mode === "sent") {
@@ -106,9 +106,9 @@ export default function GuestBanner() {
   }
 
   return (
-    <div className="border-b border-amber-500/25 bg-amber-500/10">
+    <div>
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
-        <p className="text-sm text-amber-100">
+        <p className="text-sm text-slate-400">
           You're a guest. Sign in to keep your files and reports.
         </p>
 
@@ -118,7 +118,7 @@ export default function GuestBanner() {
               type="button"
               disabled={!!busy}
               onClick={() => upgradeWithOAuth("google")}
-              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
+              className={`${pill} border-transparent bg-slate-800 text-slate-200 hover:bg-slate-700`}
             >
               {busy === "google" ? "Redirecting…" : "Google"}
             </button>
@@ -126,7 +126,7 @@ export default function GuestBanner() {
               type="button"
               disabled={!!busy}
               onClick={() => upgradeWithOAuth("github")}
-              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
+              className={`${pill} border-transparent bg-slate-800 text-slate-200 hover:bg-slate-700`}
             >
               {busy === "github" ? "Redirecting…" : "GitHub"}
             </button>
@@ -138,7 +138,7 @@ export default function GuestBanner() {
                 setError("");
                 requestAnimationFrame(() => inputRef.current?.focus());
               }}
-              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
+              className={`${pill} border-transparent bg-slate-800 text-slate-200 hover:bg-slate-700`}
             >
               Email
             </button>
@@ -156,12 +156,12 @@ export default function GuestBanner() {
                 setEmail(ev.target.value);
                 if (error) setError("");
               }}
-              className="rounded-md border border-amber-500/30 bg-slate-900 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+              className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
             />
             <button
               type="submit"
               disabled={!!busy}
-              className={`${pill} border-transparent bg-pulse-500 text-white hover:bg-pulse-600`}
+              className={`${pill} border-transparent bg-pulse-500 text-accent-ink hover:bg-pulse-600`}
             >
               {busy === "email" ? "Sending…" : "Send link"}
             </button>
@@ -171,7 +171,7 @@ export default function GuestBanner() {
                 setMode("idle");
                 setError("");
               }}
-              className="text-xs text-amber-200 underline-offset-2 hover:text-amber-100 hover:underline"
+              className="text-xs text-slate-400 underline-offset-2 hover:text-slate-100 hover:underline"
             >
               Cancel
             </button>

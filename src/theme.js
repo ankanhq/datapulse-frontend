@@ -33,20 +33,20 @@ const CHART = {
     fill: "rgba(11,122,87,0.10)",
     muted: "#8D9993",
     down: "#D9730D",
-    text: "#4A5650",
-    grid: "rgba(23,32,28,0.08)",
-    tip: "#17201C",
+    text: "#43666F",
+    grid: "rgba(4,32,43,0.07)",
+    tip: "#04202B",
     tipText: "#FFFFFF",
   },
   dark: {
-    series: ["#1FA077", "#4C8DEB", "#D9762A", "#A273DB", "#DB5587", "#AE8A12", "#1F9BB0", "#E0605A"],
-    fill: "rgba(31,160,119,0.16)",
-    muted: "#7C8A83",
-    down: "#D9762A",
-    text: "#A0ADA6",
-    grid: "rgba(232,237,234,0.08)",
-    tip: "#E8EDEA",
-    tipText: "#101613",
+    series: ["#12A594", "#EE6A5B", "#4C8DEB", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
+    fill: "rgba(92,225,208,0.14)",
+    muted: "#5E7E88",
+    down: "#EE6A5B",
+    text: "#8FAEB4",
+    grid: "rgba(190,240,240,0.07)",
+    tip: "#F2FBFA",
+    tipText: "#051620",
   },
 };
 
@@ -55,7 +55,7 @@ export const chartColors = (theme) => CHART[theme];
 /** Chart.js options shared by every on-screen axis chart. */
 export function axisOptions(theme, { horizontal = false, legend = false, wholeNumbers = false } = {}) {
   const c = CHART[theme];
-  const font = { family: '"IBM Plex Sans", sans-serif', size: 12 };
+  const font = { family: '"Geist Variable", sans-serif', size: 12 };
   const value = { beginAtZero: true, ticks: { color: c.text, font, maxTicksLimit: 6, precision: wholeNumbers ? 0 : undefined }, grid: { color: c.grid }, border: { display: false } };
   const category = {
     ticks: { color: c.text, font, maxRotation: 0, autoSkipPadding: 24, autoSkip: !horizontal },
@@ -75,7 +75,7 @@ export function axisOptions(theme, { horizontal = false, legend = false, wholeNu
         align: "start",
         labels: { color: c.text, font, boxWidth: 10, boxHeight: 10, useBorderRadius: true, borderRadius: 2 },
       },
-      tooltip: { backgroundColor: c.tip, titleColor: c.tipText, bodyColor: c.tipText, titleFont: font, bodyFont: font, padding: 10, cornerRadius: 6, boxPadding: 4 },
+      tooltip: { backgroundColor: c.tip, titleColor: c.tipText, bodyColor: c.tipText, titleFont: font, bodyFont: font, padding: 12, cornerRadius: 12, boxPadding: 4 },
     },
     scales: horizontal ? { x: value, y: category } : { x: category, y: value },
   };
