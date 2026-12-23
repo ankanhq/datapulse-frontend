@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
@@ -36,7 +37,7 @@ function chartTypeFor(colType) {
   return "category_counts";
 }
 
-export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange }) {
+export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange, reportSlot }) {
   const theme = useTheme();
   const colors = chartColors(theme);
   const queryClient = useQueryClient();
@@ -167,9 +168,10 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
   };
 
   const [busy, setBusy] = useState(null); // "png" | "copy" | "pdf" | null
+  const pdfDone = exportState?.from === "pdf" && exportState.kind === "ok";
 
-  function flash(msg, kind = "ok") {
-    setExportState({ kind, msg });
+  function flash(from, msg, kind = "ok") {
+    setExportState({ from, kind, msg });
     setTimeout(() => setExportState(null), 2500);
   }
 
@@ -178,9 +180,9 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
     setBusy(kind);
     try {
       const res = await fn();
-      flash(typeof res === "string" && res !== "ok" ? res : okMsg);
+      flash(kind, typeof res === "string" && res !== "ok" ? res : okMsg);
     } catch (e) {
-      flash(e?.message || "Export failed", "err");
+      flash(kind, e?.message || "Export failed", "err");
     } finally {
       setBusy(null);
     }
@@ -234,7 +236,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
           getRows: (ids) => fetchRows(datasetId, ids),
         });
       },
-      "Report downloaded"
+      "PDF downloaded"
     );
 
   return (
@@ -321,14 +323,26 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
           <Icon name="copy" />
           {busy === "copy" ? "Copying…" : "Copy image"}
         </button>
-        <button type="button" onClick={onReport} disabled={!hasChart || !!busy} className="btn">
-          <Icon name="file" />
-          {busy === "pdf" ? "Building…" : "PDF report"}
-        </button>
         <p role="status" className={`w-full text-sm empty:hidden ${exportState?.kind === "err" ? "text-red-300" : "text-emerald-300"}`}>
-          {exportState?.msg}
+          {exportState?.from !== "pdf" && exportState?.msg}
         </p>
       </div>
+      {/* The report is about the whole file, so its button sits at the top of the
+          page. It is built here because it includes this chart. */}
+      {reportSlot &&
+        createPortal(
+          <>
+            <button type="button" onClick={onReport} disabled={!hasChart || !!busy} className="btn">
+              <Icon name={pdfDone ? "check" : "file"} />
+              {busy === "pdf" ? "Making the PDF…" : pdfDone ? "PDF downloaded" : "Download PDF"}
+            </button>
+            <p role="status" className="sr-only">{pdfDone && exportState.msg}</p>
+            {exportState?.from === "pdf" && !pdfDone && (
+              <p role="alert" className="order-last w-full text-sm text-red-300">{exportState.msg}</p>
+            )}
+          </>,
+          reportSlot
+        )}
     </section>
   );
 }

@@ -98,6 +98,9 @@ export default function App({ user = null, onSignOut = null }) {
   // Rows an insight asked us to spotlight in the Data Explorer.
   const [highlight, setHighlight] = useState(null); // { rowIds:number[], label } | null
 
+  // Where the PDF button goes; Overview's chart fills it (see AdaptiveChart).
+  const [reportSlot, setReportSlot] = useState(null);
+
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
@@ -221,6 +224,7 @@ export default function App({ user = null, onSignOut = null }) {
             <Icon name="plus" />
             Open another file
           </button>
+          <div ref={setReportSlot} className="contents" />
           <WeeklyEmail key={`weekly-${id}`} dataset={dataset} guest={!!user?.is_anonymous} />
           <ShareButton key={id} dataset={dataset} guest={!!user?.is_anonymous} />
         </div>
@@ -230,7 +234,7 @@ export default function App({ user = null, onSignOut = null }) {
       <div>
         <div className="min-w-0">
           <Suspense fallback={<Spinner label="Loading…" />}>
-            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} />)}
+            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} reportSlot={reportSlot} />)}
             {pane(
               "evidence",
               <EvidenceMode

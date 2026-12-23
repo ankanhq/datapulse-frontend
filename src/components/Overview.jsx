@@ -67,7 +67,7 @@ function StandsOut({ datasetId, onOpenInsight }) {
   );
 }
 
-export default function Overview({ dataset, onOpenInsight }) {
+export default function Overview({ dataset, onOpenInsight, reportSlot }) {
   const { dataset_id: datasetId, columns } = dataset;
   // Trends are usually the most useful first look, so start on a date column.
   const [column, setColumn] = useState(
@@ -96,6 +96,7 @@ export default function Overview({ dataset, onOpenInsight }) {
             columns={columns}
             column={column}
             onColumnChange={setColumn}
+            reportSlot={reportSlot}
           />
       </div>
       {summary.isError ? (
