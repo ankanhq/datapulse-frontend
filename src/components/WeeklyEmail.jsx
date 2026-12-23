@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchWeekly, fetchWeeklyPreview, turnOffWeekly, turnOnWeekly } from "../api";
+import { useLang } from "../lib/lang";
 import Icon from "./icons";
 import Spinner from "./Spinner";
 import Switch from "./Switch";
@@ -21,7 +22,8 @@ export default function WeeklyEmail({ dataset, guest }) {
   const dialog = useRef(null);
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [picked, setPicked] = useState(null);
+  const appLang = useLang();
+  const [picked, setPicked] = useState({}); // { metric, lang } chosen here
   const [pending, setPending] = useState(null); // what the switch shows until the server answers
   const [message, setMessage] = useState(null); // { text, error }
   const id = dataset.dataset_id;
@@ -32,10 +34,11 @@ export default function WeeklyEmail({ dataset, guest }) {
     enabled: open,
     placeholderData: undefined,
   });
-  const metric = picked ?? data?.metric;
+  const metric = picked.metric ?? data?.metric;
+  const lang = picked.lang ?? data?.lang ?? appLang;
   const preview = useQuery({
-    queryKey: ["weekly-preview", id, metric],
-    queryFn: () => fetchWeeklyPreview(id, metric),
+    queryKey: ["weekly-preview", id, metric, lang],
+    queryFn: () => fetchWeeklyPreview(id, metric, lang),
     enabled: open && !!data?.available,
   });
   const busy = pending !== null;
@@ -56,9 +59,10 @@ export default function WeeklyEmail({ dataset, guest }) {
     }
   }
 
-  async function pick(value) {
-    setPicked(value);
-    if (data.active && !(await change(true, () => turnOnWeekly(id, value), () => "Saved."))) setPicked(null);
+  async function pick(part) {
+    const next = { metric, lang, ...part };
+    setPicked(next);
+    if (data.active && !(await change(true, () => turnOnWeekly(id, next.metric, next.lang), () => "Saved."))) setPicked({});
   }
 
   return (
@@ -114,16 +118,24 @@ export default function WeeklyEmail({ dataset, guest }) {
                 }
                 onChange={(on) =>
                   on
-                    ? change(true, () => turnOnWeekly(id, metric), () => "It's on.")
+                    ? change(true, () => turnOnWeekly(id, metric, lang), () => "It's on.")
                     : change(false, () => turnOffWeekly(id), () => "It's off, and your address is deleted from this list.")
                 }
               />
-              <label className="mt-2 block text-sm text-slate-300">
-                Which number should it follow?
-                <select value={metric} onChange={(e) => pick(e.target.value)} disabled={busy} className="field mt-1.5 block w-full">
-                  {data.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
-              </label>
+              <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_auto]">
+                <label className="block text-sm text-slate-300">
+                  Which number should it follow?
+                  <select value={metric} onChange={(e) => pick({ metric: e.target.value })} disabled={busy} className="field mt-1.5 block w-full">
+                    {data.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm text-slate-300">
+                  Language
+                  <select value={lang} onChange={(e) => pick({ lang: e.target.value })} disabled={busy} className="field mt-1.5 block w-full">
+                    {data.languages.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                  </select>
+                </label>
+              </div>
               <p role="status" className={`mt-3 min-h-5 text-sm ${message?.error ? "text-red-300" : "text-slate-300"}`}>
                 {busy ? "Saving…" : message?.text}
               </p>

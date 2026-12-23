@@ -5,7 +5,8 @@
 import { deriveTakeaways, cleanTitle } from "../components/keyTakeaways";
 import { findingFigure } from "../components/FindingFigure";
 import { renderChartToCanvas, CAPTION } from "./chartExport";
-import { fmtDate, fmtNumber } from "./format";
+import * as format from "./format";
+import { day, num, sayFinding, WORDS } from "./lang";
 import regularUrl from "../assets/fonts/Geist-Regular.ttf?url";
 import semiboldUrl from "../assets/fonts/Geist-SemiBold.ttf?url";
 
@@ -24,8 +25,6 @@ const BOTTOM = PAGE_H - 62; // content stops here; the footer sits below
 
 const PROOF_ROWS = 5;
 const PROOF_COLUMNS = 6;
-
-const plural = (n, word) => `${fmtNumber(n)} ${word}${n === 1 ? "" : "s"}`;
 
 async function fontBase64(url) {
   const res = await fetch(url);
@@ -132,23 +131,30 @@ function drawLogo(doc, x, y, h) {
   doc.circle(x + 80 * u, y + 33 * u, 16 * u, "F");
 }
 
-function describe(col) {
-  if (col.type === "number") return `${fmtNumber(col.min)} to ${fmtNumber(col.max)}, average ${fmtNumber(col.avg)}`;
-  if (col.type === "date") return `${fmtDate(col.min)} to ${fmtDate(col.max)}`;
-  return plural(col.distinct, "different value");
+const formats = (lang) =>
+  lang === "en" ? format : { fmtNumber: (v) => num(v, lang, 2), fmtDate: (v) => day(v, lang) };
+
+function describe(col, lang) {
+  const { fmtDate, fmtNumber } = formats(lang);
+  const t = WORDS[lang];
+  if (col.type === "number") return t.numbers(fmtNumber(col.min), fmtNumber(col.max), fmtNumber(col.avg));
+  if (col.type === "date") return t.range(fmtDate(col.min), fmtDate(col.max));
+  return t.distinct(col.distinct);
 }
 
 /** The headline findings with their big number and the rows behind them. */
-export function reportFindings(insights) {
+export function reportFindings(insights, lang = "en") {
   const byId = Object.fromEntries((insights?.insights ?? []).map((i) => [i.id, i]));
   return deriveTakeaways(insights).map((t) => {
     const full = byId[`top_insight_${t.rank}`] ?? byId[t.source_insight];
-    const figure = findingFigure(full?.supporting_metrics);
+    const figure = findingFigure(full?.supporting_metrics, lang);
+    const said = sayFinding(full?.supporting_metrics, t.text, lang);
     return {
-      text: t.text,
+      text: said,
       value: figure?.value ?? null,
       marked: !!figure?.marked,
-      title: cleanTitle(full?.title) || t.text,
+      // The short title is English, so other languages use their first sentence.
+      title: said !== t.text ? said.replace(/([।]).*$/su, "$1") : cleanTitle(full?.title) || t.text,
       rowIds: full?.evidence_rows ?? [],
       columns: full?.evidence_columns ?? [],
     };
@@ -173,10 +179,13 @@ export function proofColumns(all, involved) {
  * @param {object} args.summary  { total_rows, total_columns, columns }
  * @param {object|null} args.insights  the insights report, or null if it didn't load
  * @param {object} args.chartConfig  { type, data, title, meta }
+ * @param {string} [args.lang]  the language of everything Rowmira writes in it
  * @param {(ids: number[]) => Promise<{data: object[]}>} args.getRows
  */
-export async function downloadReport({ datasetName, summary, insights, chartConfig, getRows }) {
-  const findings = reportFindings(insights);
+export async function downloadReport({ datasetName, summary, insights, chartConfig, getRows, lang = "en" }) {
+  const { fmtDate, fmtNumber } = formats(lang);
+  const t = WORDS[lang];
+  const findings = reportFindings(insights, lang);
   // Lazily loaded so jsPDF stays out of the main bundle.
   const [{ jsPDF }, regular, semibold, proofs] = await Promise.all([
     import("jspdf"),
@@ -208,7 +217,7 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
   // ---- Page 1: what this file says ----
   drawLogo(doc, M, 40, 17);
   text("Rowmira", M + 22, 53.5, { size: 13, weight: "bold" });
-  const today = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(lang === "en" ? undefined : `${lang}-IN`, { day: "numeric", month: "long", year: "numeric" });
   text(today, M + W, 53, { color: SOFT, align: "right" });
 
   let y = 104;
@@ -218,8 +227,8 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
   }
   y -= 11;
   const dateCol = summary.columns.find((c) => c.type === "date" && c.min && c.max);
-  const size = `${plural(summary.total_rows, "row")}, ${plural(summary.total_columns, "column")}`;
-  text(clip(dateCol ? `${size}, from ${fmtDate(dateCol.min)} to ${fmtDate(dateCol.max)}` : size, W, 10.5), M, y, { size: 10.5, color: SOFT });
+  const size = `${t.rows(summary.total_rows)}, ${t.columns(summary.total_columns)}`;
+  text(clip(dateCol ? `${size}, ${t.span(fmtDate(dateCol.min), fmtDate(dateCol.max))}` : size, W, 10.5), M, y, { size: 10.5, color: SOFT });
   y += 26;
 
   const numberW = 138;
@@ -242,7 +251,7 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
   if (!findings.length) {
     rule(y);
     text(
-      insights ? "Nothing in this file is strong enough to call out." : "The findings couldn't be loaded for this report.",
+      insights ? t.nothing : t.failed,
       M, y + 24, { size: 11, color: SOFT }
     );
     y += 42;
@@ -279,7 +288,7 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
   const names = summary.columns.map((c) => c.name);
   const proven = findings.map((f, i) => ({ ...f, rows: proofs[i] })).filter((f) => f.rows.length);
   if (proven.length) {
-    section("The rows behind each finding", "Taken straight from your file. Shaded columns are the ones the finding is about.", 200);
+    section(t.proof, t.proofNote, 200);
     for (const f of proven) {
       const cols = proofColumns(names, f.columns);
       const involved = new Set(f.columns.length < cols.length ? f.columns : []);
@@ -301,27 +310,27 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
         cols.forEach((c, i) => {
           const v = row[c];
           const shown =
-            v === null || v === undefined || v === "" ? "blank"
+            v === null || v === undefined || v === "" ? t.blank
               : types[c] === "number" ? fmtNumber(v)
                 : types[c] === "date" ? fmtDate(v) : v;
-          cell(shown, i, top + 12.5, { color: shown === "blank" ? FAINT : INK });
+          cell(shown, i, top + 12.5, { color: shown === t.blank ? FAINT : INK });
         });
         rule(top + 18);
       });
       y += tableH;
       const more = f.rowIds.length > f.rows.length;
-      if (more) text(`The first ${f.rows.length} matching rows. Open the file in Rowmira to see more.`, M, y + 14, { size: 8.5, color: FAINT });
+      if (more) text(t.first(f.rows.length), M, y + 14, { size: 8.5, color: FAINT });
       y += more ? 44 : 32;
     }
     y += 6;
   }
 
-  section("What's in each column", null, 28 + Math.min(summary.columns.length, 4) * 20);
+  section(t.each, null, 28 + Math.min(summary.columns.length, 4) * 20);
   for (const col of summary.columns) {
     need(20);
     text(clip(col.name, 170, 10, "bold"), M, y + 4, { size: 10, weight: "bold" });
-    text({ number: "Number", date: "Date", text: "Text" }[col.type] ?? col.type, M + 184, y + 4, { size: 10, color: SOFT });
-    text(clip(describe(col), W - 244, 10), M + W, y + 4, { size: 10, align: "right" });
+    text(t.types[col.type] ?? col.type, M + 184, y + 4, { size: 10, color: SOFT });
+    text(clip(describe(col, lang), W - 244, 10), M + W, y + 4, { size: 10, align: "right" });
     rule(y + 11);
     y += 20;
   }
@@ -331,7 +340,7 @@ export async function downloadReport({ datasetName, summary, insights, chartConf
   for (let p = 1; p <= pages; p += 1) {
     doc.setPage(p);
     text(CAPTION, M, PAGE_H - 32, { size: 8.5, color: FAINT });
-    text(`Page ${p} of ${pages}`, M + W, PAGE_H - 32, { size: 8.5, color: FAINT, align: "right" });
+    text(t.page(p, pages), M + W, PAGE_H - 32, { size: 8.5, color: FAINT, align: "right" });
   }
 
   const file =

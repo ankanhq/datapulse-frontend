@@ -14,6 +14,7 @@ import {
 } from "chart.js";
 import { fetchChart, fetchInsights, fetchRows, fetchSummary } from "../api";
 import { dateAxisLabels, prettyName } from "../lib/format";
+import { chartTitle, useLang } from "../lib/lang";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Icon from "./icons";
 import Spinner from "./Spinner";
@@ -38,6 +39,7 @@ function chartTypeFor(colType) {
 
 export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange }) {
   const theme = useTheme();
+  const lang = useLang();
   const colors = chartColors(theme);
   const queryClient = useQueryClient();
   const numericColumns = useMemo(
@@ -230,8 +232,12 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
           datasetName,
           summary,
           insights,
-          chartConfig: exportConfig,
+          chartConfig: {
+            ...exportConfig,
+            title: title.trim() || chartTitle({ chartType, column, agg, yColumn, interval: data?.interval, splitBy: splitActive ? splitBy : null }, defaultTitle, lang),
+          },
           getRows: (ids) => fetchRows(datasetId, ids),
+          lang,
         });
       },
       "Report downloaded"

@@ -1,4 +1,4 @@
-import { fmtNumber } from "../lib/format";
+import { num, WORDS } from "../lib/lang";
 
 // A finding drawn as bubbles, from the numbers the backend already sent.
 // Every picture is true to scale: lit bubbles are a percentage of 100, and
@@ -60,8 +60,9 @@ function Odd() {
 }
 
 /** { value, figure } for a finding, or null when its numbers have no picture. */
-export function findingFigure(metrics = {}) {
+export function findingFigure(metrics = {}, lang = "en") {
   const m = metrics;
+  const fmtNumber = (v, digits = 2) => num(v, lang, digits);
   if (Number.isFinite(m.busiest_weekday_pct)) {
     return { value: `${fmtNumber(m.busiest_weekday_pct, 0)}%`, figure: <Share pct={m.busiest_weekday_pct} /> };
   }
@@ -75,13 +76,13 @@ export function findingFigure(metrics = {}) {
   }
   if (Number.isFinite(m.outlier_count) && Number.isFinite(m.max_outlier)) {
     const one = m.outlier_count === 1;
-    return { value: one ? fmtNumber(m.max_outlier) : `${fmtNumber(m.outlier_count)} rows`, figure: <Odd />, marked: true };
+    return { value: one ? fmtNumber(m.max_outlier) : WORDS[lang].rows(m.outlier_count), figure: <Odd />, marked: true };
   }
   if (m.worst_missing_pct > 0) {
-    return { value: `${fmtNumber(m.worst_missing_pct, 0)}% blank`, figure: <Share pct={100 - m.worst_missing_pct} /> };
+    return { value: WORDS[lang].blankShare(fmtNumber(m.worst_missing_pct, 0)), figure: <Share pct={100 - m.worst_missing_pct} /> };
   }
   if (Number.isFinite(m.pearson_r) && !m.all_clear) {
-    return { value: "Linked", figure: <Linked /> };
+    return { value: WORDS[lang].linked, figure: <Linked /> };
   }
   if (Number.isFinite(m.share_pct)) {
     return { value: `${fmtNumber(m.share_pct, 0)}%`, figure: <Share pct={m.share_pct} /> };

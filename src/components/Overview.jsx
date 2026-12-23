@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchInsights, fetchSummary } from "../api";
+import { LANGUAGES, sayFinding, setLang, useLang, WORDS } from "../lib/lang";
 import { prefersReducedMotion } from "./evidenceVisuals";
 import { deriveTakeaways } from "./keyTakeaways";
 import AdaptiveChart from "./AdaptiveChart";
@@ -10,8 +11,31 @@ import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
 
+/** Which language the findings, the PDF and new Monday emails use. */
+function LanguageChoice() {
+  const lang = useLang();
+  return (
+    <fieldset className="flex w-fit flex-wrap items-center gap-1 rounded-full bg-slate-800 p-1">
+      <legend className="sr-only">Language for the findings and the PDF</legend>
+      {LANGUAGES.map((l) => (
+        <button
+          key={l.value}
+          type="button"
+          lang={l.value}
+          aria-pressed={lang === l.value}
+          onClick={() => setLang(l.value)}
+          className={`min-h-9 rounded-full px-4 text-sm font-medium transition-colors ${lang === l.value ? "bg-pulse-500 text-accent-ink" : "text-slate-300 hover:text-slate-50"}`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 /** The backend's headline findings, each opening its proof. */
 function StandsOut({ datasetId, onOpenInsight }) {
+  const lang = useLang();
   // Same key as Evidence's first load, so opening that view is instant.
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["insights", datasetId, "founder", null],
@@ -35,10 +59,11 @@ function StandsOut({ datasetId, onOpenInsight }) {
     );
   }
   return (
-    <ul className="grid gap-4 md:grid-cols-3">
+    <ul lang={lang} className="grid gap-4 md:grid-cols-3">
       {items.map((t) => {
         const id = `top_insight_${t.rank}`;
-        const fig = findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics);
+        const metrics = (byId[id] ?? byId[t.source_insight])?.supporting_metrics;
+        const fig = findingFigure(metrics, lang);
         return (
           <li key={t.rank}>
             <button
@@ -54,9 +79,9 @@ function StandsOut({ datasetId, onOpenInsight }) {
                   <span className="-mr-2 -mt-2 flex min-w-0 justify-end mid:m-0 mid:w-28 [&>svg]:h-auto [&>svg]:min-w-0 [&>svg]:shrink">{fig.figure}</span>
                 </span>
               )}
-              <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>
+              <span className="text-[15px] leading-relaxed text-slate-300">{sayFinding(metrics, t.text, lang)}</span>
               <span className="mt-auto flex items-center gap-1 pt-5 text-sm font-medium text-pulse-400">
-                See the rows
+                {WORDS[lang].seeRows}
                 <span className="transition-transform group-hover:translate-x-1"><Icon name="chevron" /></span>
               </span>
             </button>
@@ -87,6 +112,7 @@ export default function Overview({ dataset, onOpenInsight }) {
 
   return (
     <div className="space-y-5">
+      <LanguageChoice />
       <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
       <FixIt dataset={dataset} />
       <div ref={chartRef} className="scroll-mt-20">
