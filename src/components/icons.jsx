@@ -45,10 +45,10 @@ export default function Icon({ name, className = "h-4 w-4" }) {
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-pulse-500 text-white">
+      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-pulse-500 text-accent-ink">
         <Icon name="pulse" className="h-[18px] w-[18px]" />
       </span>
-      <span className="font-display text-[17px] font-semibold tracking-tight text-slate-50">DataPulse</span>
+      <span className="font-display text-lg font-semibold tracking-tight text-slate-50">DataPulse</span>
     </span>
   );
 }

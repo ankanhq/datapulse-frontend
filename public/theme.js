@@ -3,6 +3,7 @@
 (function () {
   var saved = null;
   try { saved = localStorage.getItem("dp-theme"); } catch (e) { /* storage blocked */ }
-  var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  // The app is designed dark first; the header button switches to light.
+  var dark = saved !== "light";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 })();

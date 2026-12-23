@@ -4,11 +4,12 @@ import { fetchInsights, fetchSummary } from "../api";
 import { prefersReducedMotion } from "./evidenceVisuals";
 import { deriveTakeaways } from "./keyTakeaways";
 import AdaptiveChart from "./AdaptiveChart";
+import { findingFigure } from "./FindingFigure";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
 
-/** The backend's three headline findings, each opening its proof. */
+/** The backend's headline findings, each opening its proof. */
 function StandsOut({ datasetId, onOpenInsight }) {
   // Same key as Evidence's first load, so opening that view is instant.
   const { data, isLoading, isError, refetch } = useQuery({
@@ -17,51 +18,51 @@ function StandsOut({ datasetId, onOpenInsight }) {
     retry: 1,
   });
   const items = deriveTakeaways(data);
-  const quality = data?.data_quality;
-  const gaps = Object.entries(quality?.missing_by_column ?? {}).filter(([, m]) => m.missing > 0);
+  const byId = Object.fromEntries((data?.insights ?? []).map((i) => [i.id, i]));
 
+  if (isLoading) {
+    return <div className="panel flex h-64 items-center justify-center"><Spinner label="Reading your rows…" /></div>;
+  }
+  if (isError || items.length === 0) {
+    return (
+      <div className="panel p-6 text-[15px] text-slate-300">
+        {isError
+          ? "The findings didn't load. The chart and table still work."
+          : "Nothing strong enough to call out. A file with more rows, or with date and number columns, gives more to go on."}
+        {isError && <button type="button" onClick={() => refetch()} className="btn mt-4 flex">Try again</button>}
+      </div>
+    );
+  }
   return (
-    <section className="panel flex flex-col">
-      <h2 className="px-4 pt-4 text-base font-semibold text-slate-50 sm:px-5">What stands out</h2>
-      {isLoading ? (
-        <Spinner label="Reading your rows…" className="p-5" />
-      ) : isError ? (
-        <div className="p-5 text-sm text-slate-400">
-          <p>The findings didn't load. The chart and table still work.</p>
-          <button type="button" onClick={() => refetch()} className="btn mt-3">Try again</button>
-        </div>
-      ) : items.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-slate-400 sm:px-5">
-          Nothing strong enough to call out. A file with more rows, or with date and number columns, gives more to go on.
-        </p>
-      ) : (
-        <ul className="mt-2 flex-1">
-          {items.map((t) => (
-            <li key={t.rank} className="border-b border-slate-800 last:border-0">
-              <button
-                type="button"
-                onClick={() => onOpenInsight(`top_insight_${t.rank}`)}
-                className="group flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-800/50 sm:px-5"
-              >
-                <span className="flex-1 text-[15px] leading-snug text-slate-100">{t.text}</span>
-                <span className="mt-0.5 text-slate-500 group-hover:text-pulse-400">
-                  <Icon name="chevron" />
+    <ul className="grid gap-4 md:grid-cols-3">
+      {items.map((t) => {
+        const id = `top_insight_${t.rank}`;
+        const fig = findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics);
+        return (
+          <li key={t.rank}>
+            <button
+              type="button"
+              onClick={() => onOpenInsight(id)}
+              className="panel group flex h-full w-full flex-col p-6 text-left transition duration-300 hover:-translate-y-1 hover:bg-slate-800"
+            >
+              {fig && (
+                <span className="mb-5 flex w-full items-start justify-between gap-2">
+                  <span className={`font-display text-[2.75rem] font-semibold leading-none tracking-tight ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
+                    {fig.value}
+                  </span>
+                  <span className="-mr-2 -mt-2">{fig.figure}</span>
                 </span>
-                <span className="sr-only">Show the evidence</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {quality && (
-        <p className="border-t border-slate-800 px-4 py-3 text-sm text-slate-400 sm:px-5">
-          {quality.duplicate_rows > 0
-            ? `${quality.duplicate_rows.toLocaleString()} duplicate row${quality.duplicate_rows === 1 ? "" : "s"}`
-            : "No duplicate rows"}
-          {gaps.length ? `, blanks in ${gaps.length} column${gaps.length === 1 ? "" : "s"}.` : ", no blanks."}
-        </p>
-      )}
-    </section>
+              )}
+              <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>
+              <span className="mt-auto flex items-center gap-1 pt-5 text-sm font-medium text-pulse-400">
+                See the rows
+                <span className="transition-transform group-hover:translate-x-1"><Icon name="chevron" /></span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -85,8 +86,8 @@ export default function Overview({ dataset, onOpenInsight }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div ref={chartRef} className="min-w-0 scroll-mt-20">
+      <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
+      <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}
             datasetName={dataset.name}
@@ -94,8 +95,6 @@ export default function Overview({ dataset, onOpenInsight }) {
             column={column}
             onColumnChange={setColumn}
           />
-        </div>
-        <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
       </div>
       {summary.isError ? (
         <div className="panel p-5 text-sm text-slate-300">

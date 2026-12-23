@@ -7,24 +7,28 @@
 @layer base {
   :root {
     color-scheme: light;
-    --slate-50: 13 20 17;
-    --slate-100: 23 32 28;
-    --slate-200: 38 48 44;
-    --slate-300: 55 66 61;
-    --slate-400: 74 86 80;
-    --slate-500: 92 105 99;
-    --slate-600: 141 153 147;
-    --slate-700: 198 207 202;
-    --slate-800: 227 232 229;
+    --glow: 120 214 210;
+    --glow-a: 0.35;
+    --lift: 0 1px 2px rgb(4 32 43 / 0.05), 0 12px 32px -12px rgb(4 32 43 / 0.14);
+    --edge: rgb(4 32 43 / 0.07);
+    --slate-50: 4 32 43;
+    --slate-100: 10 42 54;
+    --slate-200: 24 64 77;
+    --slate-300: 43 83 96;
+    --slate-400: 67 102 111;
+    --slate-500: 86 118 128;
+    --slate-600: 143 168 175;
+    --slate-700: 195 214 217;
+    --slate-800: 222 235 236;
     --slate-900: 255 255 255;
-    --slate-950: 243 246 244;
-    --pulse-50: 240 248 245;
-    --pulse-100: 6 56 42;
-    --pulse-200: 8 74 56;
-    --pulse-300: 10 92 69;
-    --pulse-400: 11 110 82;
-    --pulse-500: 11 110 82;
-    --pulse-600: 8 86 63;
+    --slate-950: 238 246 246;
+    --pulse-50: 232 247 245;
+    --pulse-100: 4 64 60;
+    --pulse-200: 6 82 76;
+    --pulse-300: 7 98 91;
+    --pulse-400: 10 117 108;
+    --pulse-500: 10 117 108;
+    --pulse-600: 7 95 88;
     --emerald-100: 11 74 50;
     --emerald-200: 12 85 57;
     --emerald-300: 13 98 66;
@@ -63,27 +67,33 @@
     --orange-950: 253 241 232;
     --marker: 255 229 102;
     --marker-ink: 38 32 0;
+    --accent-ink: 255 255 255;
+    --marker-text: 138 98 0;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --slate-50: 246 248 247;
-    --slate-100: 232 237 234;
-    --slate-200: 213 221 217;
-    --slate-300: 188 199 193;
-    --slate-400: 160 173 166;
-    --slate-500: 138 152 145;
-    --slate-600: 93 107 100;
-    --slate-700: 58 71 64;
-    --slate-800: 40 50 45;
-    --slate-900: 24 32 28;
-    --slate-950: 16 22 19;
-    --pulse-50: 18 38 31;
-    --pulse-100: 205 243 229;
-    --pulse-200: 163 230 205;
-    --pulse-300: 116 214 178;
-    --pulse-400: 79 199 155;
-    --pulse-500: 18 128 95;
-    --pulse-600: 15 110 82;
+    --glow: 28 120 134;
+    --glow-a: 0.42;
+    --lift: inset 0 1px 0 rgb(190 240 240 / 0.07), 0 24px 48px -24px rgb(0 0 0 / 0.6);
+    --edge: rgb(160 225 230 / 0.09);
+    --slate-50: 242 251 250;
+    --slate-100: 223 239 239;
+    --slate-200: 195 218 220;
+    --slate-300: 169 196 200;
+    --slate-400: 143 174 180;
+    --slate-500: 126 157 164;
+    --slate-600: 71 101 111;
+    --slate-700: 36 67 79;
+    --slate-800: 21 49 61;
+    --slate-900: 11 33 44;
+    --slate-950: 5 22 32;
+    --pulse-50: 12 44 51;
+    --pulse-100: 213 251 245;
+    --pulse-200: 169 244 233;
+    --pulse-300: 124 235 220;
+    --pulse-400: 92 225 208;
+    --pulse-500: 92 225 208;
+    --pulse-600: 138 240 227;
     --emerald-100: 208 245 228;
     --emerald-200: 169 235 207;
     --emerald-300: 127 221 180;
@@ -120,16 +130,22 @@
     --orange-700: 122 68 25;
     --orange-900: 80 48 26;
     --orange-950: 43 28 18;
-    --marker: 92 77 16;
-    --marker-ink: 255 243 196;
+    --marker: 255 216 77;
+    --marker-ink: 38 28 0;
+    --accent-ink: 3 30 34;
+    --marker-text: 255 216 77;
   }
 
   body {
     @apply bg-slate-950 font-sans text-slate-100 antialiased;
+    /* Light from above, fading with depth. */
+    background-image: radial-gradient(110% 70vh at 50% -12vh, rgb(var(--glow) / var(--glow-a)), transparent 70%);
+    background-repeat: no-repeat;
   }
+  button, select, input, textarea { font: inherit; }
   h1, h2, h3 {
     @apply font-display;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.022em;
   }
   table, .tabular {
     font-variant-numeric: tabular-nums;
@@ -142,38 +158,44 @@
 
 @layer components {
   .panel {
-    @apply rounded-lg border border-slate-800 bg-slate-900;
+    @apply rounded-[20px] bg-slate-900;
+    border: 1px solid var(--edge);
+    box-shadow: var(--lift);
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-pulse-500 px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-pulse-600 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
   }
   .field {
-    @apply rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-400 focus:outline-none focus:ring-1 focus:ring-pulse-400 disabled:opacity-60;
+    @apply rounded-xl border border-transparent bg-slate-800 px-3 py-2 text-sm text-slate-100 transition-colors placeholder:text-slate-500 hover:bg-slate-700/70 focus:border-pulse-400 focus:outline-none disabled:opacity-50;
+  }
+  .glass {
+    background: rgb(var(--slate-900) / 0.72);
+    border: 1px solid var(--edge);
+    box-shadow: var(--lift);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
   }
 }
 
-/* Motion answers an action (drawer opens, evidence gets marked) and nothing else. */
+/* Motion answers an action: a view opens, a drawer slides in, a file loads. */
 @layer utilities {
   .animate-fade-in { animation: fadeIn 0.18s ease-out both; }
+  .animate-view-in { animation: viewIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .bubble-rise { animation: bubbleRise 1.4s ease-in-out infinite; }
   .animate-slide-in { animation: slideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  /* The highlighter stroke: ink runs left to right across the row, once. */
-  .marker-sweep {
-    background-image: linear-gradient(rgb(var(--marker)), rgb(var(--marker)));
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    animation: markerSweep 0.9s 0.35s cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes viewIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes bubbleRise { 0%, 100% { transform: translateY(5px) scale(0.75); opacity: 0.45; } 50% { transform: translateY(-5px) scale(1); opacity: 1; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-@keyframes markerSweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
-  .animate-slide-in,
-  .marker-sweep { animation: none; }
+  .animate-view-in,
+  .bubble-rise,
+  .animate-slide-in { animation: none; }
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { supabase, AUTH_REDIRECT_TO } from "../supabase";
 import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
-import ProofSheet from "./ProofSheet";
+import BubbleStory from "./BubbleStory";
 
 // Sign-in: what DataPulse does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -215,218 +215,148 @@ export default function Login() {
     setBusy(null);
   }
 
-  const btn =
-    "inline-flex w-full items-center justify-center gap-2.5 rounded-md px-4 py-2.5 text-sm font-medium " +
-    "transition-colors disabled:cursor-not-allowed disabled:opacity-60";
-  const quiet = "border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800";
-  const primary = "bg-pulse-500 text-white hover:bg-pulse-600";
+  const pill =
+    "inline-flex items-center justify-center gap-2.5 rounded-full text-[15px] font-medium transition " +
+    "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
+  const quiet = `${pill} glass px-4 py-3 text-slate-100 sm:px-5 hover:text-slate-50 hover:brightness-125`;
+  const primary = `${pill} bg-pulse-500 px-7 py-3.5 font-semibold text-accent-ink hover:bg-pulse-600`;
+  const back = (
+    <button type="button" onClick={backToOptions} className="text-sm text-slate-400 underline-offset-4 hover:text-slate-100 hover:underline">
+      Use a different method
+    </button>
+  );
+  const problem = error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-4 sm:px-8">
+    <BubbleStory>
+      <header className="flex items-center justify-between">
         <Logo />
-        <ThemeToggle />
+        <span className="lg:absolute lg:right-8 lg:top-7"><ThemeToggle /></span>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-x-16 gap-y-10 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div>
-          <h1 className="max-w-[15ch] text-[2.5rem] font-bold leading-[1.05] text-slate-50 sm:text-[3.25rem]" style={{ letterSpacing: "-0.03em" }}>
-            See what your spreadsheet is hiding
-          </h1>
-          <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-300">
-            Open a CSV, Excel file or Google Sheet. DataPulse finds what stands out and shows the exact rows behind it.
-          </p>
-          <div className="mt-8 hidden max-w-[40rem] sm:block">
-            <ProofSheet />
-          </div>
-        </div>
+      <div className="flex flex-1 flex-col justify-center py-10 lg:max-w-[34rem]" data-quiet>
+        <h1 className="text-[3.25rem] font-semibold leading-[0.95] text-slate-50 sm:text-[4.75rem] xl:text-[5.5rem]" style={{ letterSpacing: "-0.038em" }}>
+          See what your spreadsheet is hiding
+        </h1>
+        <p className="mt-6 max-w-[36ch] text-lg leading-relaxed text-slate-300 sm:text-xl">
+          Drop in a file. DataPulse finds what stands out and shows the exact rows behind it.
+        </p>
 
-        <div className="w-full max-w-sm">
-          <h2 className="text-xl font-semibold text-slate-50">
-            {view === "sent" ? "Enter the code we emailed you" : view === "email" ? "Sign in with email" : "Get started"}
-          </h2>
-
-          {view === "sent" ? (
-            <div className="mt-2">
-              <p className="text-sm leading-relaxed text-slate-300">
-                It went to <span className="font-medium text-slate-50">{email.trim()}</span>. Type it here, or open the link
-                in the same email. If you don't see it, check your spam folder.
-              </p>
-
-              {notice && <p className="mt-3 text-sm text-emerald-300">{notice}</p>}
-              {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-
-              <form className="mt-5" onSubmit={verifyCode} noValidate>
-                <label htmlFor="login-code" className="sr-only">
-                  Sign-in code
-                </label>
-                <div className="mt-1.5 flex justify-between gap-1.5" onPaste={handleOtpPaste}>
-                  {Array.from({ length: OTP_LENGTH }).map((_, i) => (
-                    <input
-                      key={i}
-                      id={i === 0 ? "login-code" : undefined}
-                      ref={(el) => {
-                        codeRefs.current[i] = el;
-                        if (i === 0) codeRef.current = el;
-                      }}
-                      inputMode="numeric"
-                      autoComplete={i === 0 ? "one-time-code" : "off"}
-                      pattern="\d*"
-                      maxLength={1}
-                      value={code[i] || ""}
-                      onChange={(e) => handleOtpChange(i, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                      className="h-12 w-full min-w-0 rounded-md border border-slate-700 bg-slate-900 text-center text-lg font-semibold text-slate-100 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-                    />
-                  ))}
-                </div>
-                <button
-                  type="submit"
-                  disabled={!!busy}
-                  className={`${btn} ${primary} mt-3`}
-                >
-                  {busy === "verify" ? "Verifying…" : "Verify & sign in"}
-                </button>
-              </form>
-
-              <div className="mt-3 space-y-3">
-                <button
-                  type="button"
-                  onClick={() => sendMagicLink("resend")}
-                  disabled={!!busy}
-                  className={`${btn} ${quiet}`}
-                >
-                  {busy === "resend" ? "Sending…" : "Resend code"}
-                </button>
-                <button
-                  type="button"
-                  onClick={backToOptions}
-                  className="w-full text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
-                >
-                  Use a different method
-                </button>
-              </div>
+        {view === "options" && (
+          <div className="mt-9">
+            <button type="button" onClick={exploreAsGuest} disabled={!!busy} className={primary}>
+              {busy === "guest" ? "Starting…" : "Explore without an account"}
+            </button>
+            <p className="mb-3 mt-8 text-sm text-slate-400">Or sign in to keep your files and reports</p>
+            <div className="flex flex-wrap gap-2 sm:gap-2.5">
+              <button type="button" onClick={() => signInWith("google")} disabled={!!busy} className={quiet}>
+                <GoogleIcon />
+                {busy === "google" ? "Redirecting…" : "Google"}
+              </button>
+              <button type="button" onClick={() => signInWith("github")} disabled={!!busy} className={quiet}>
+                <GitHubIcon />
+                {busy === "github" ? "Redirecting…" : "GitHub"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView("email");
+                  setError("");
+                  // focus lands after the input has actually mounted
+                  requestAnimationFrame(() => emailRef.current?.focus());
+                }}
+                disabled={!!busy}
+                className={quiet}
+              >
+                <MailIcon />
+                Email
+              </button>
             </div>
-          ) : (
-            <>
+            {problem}
+          </div>
+        )}
 
-              {view === "options" ? (
-                <div className="mt-4 space-y-2.5">
-                  <button type="button" onClick={exploreAsGuest} disabled={!!busy} className={`${btn} ${primary}`}>
-                    {busy === "guest" ? "Starting…" : "Explore without an account"}
-                  </button>
-                  <p className="pb-1 pt-3 text-sm text-slate-400">Or sign in to keep your files and reports:</p>
-                  <button
-                    type="button"
-                    onClick={() => signInWith("google")}
-                    disabled={!!busy}
-                    className={`${btn} ${quiet}`}
-                  >
-                    {busy === "google" ? (
-                      "Redirecting…"
-                    ) : (
-                      <>
-                        <GoogleIcon />
-                        Continue with Google
-                      </>
-                    )}
-                  </button>
+        {view === "email" && (
+          <form
+            className="mt-9 max-w-md"
+            // Native validation would show a browser bubble instead of our message.
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMagicLink("email");
+            }}
+          >
+            <label htmlFor="login-email" className="text-sm text-slate-300">Email address</label>
+            <div className="glass mt-2 flex items-center gap-2 rounded-full p-1.5 pl-5 focus-within:ring-2 focus-within:ring-pulse-400">
+              <input
+                id="login-email"
+                ref={emailRef}
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError("");
+                }}
+                className="min-w-0 flex-1 bg-transparent text-base text-slate-50 outline-none placeholder:text-slate-500"
+              />
+              <button type="submit" disabled={!!busy} className={`${pill} bg-pulse-500 px-5 py-2.5 text-accent-ink hover:bg-pulse-600`}>
+                {busy === "email" ? "Sending…" : "Send link"}
+              </button>
+            </div>
+            {problem}
+            <div className="mt-4">{back}</div>
+          </form>
+        )}
 
-                  <button
-                    type="button"
-                    onClick={() => signInWith("github")}
-                    disabled={!!busy}
-                    className={`${btn} ${quiet}`}
-                  >
-                    {busy === "github" ? (
-                      "Redirecting…"
-                    ) : (
-                      <>
-                        <GitHubIcon />
-                        Continue with GitHub
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setView("email");
-                      setError("");
-                      // focus lands after the input has actually mounted
-                      requestAnimationFrame(() => emailRef.current?.focus());
-                    }}
-                    disabled={!!busy}
-                    className={`${btn} ${quiet}`}
-                  >
-                    <MailIcon />
-                    Continue with email
-                  </button>
-                </div>
-              ) : (
-                <form
-                  className="mt-6 space-y-3"
-                  // Native validation would block submit on a malformed address
-                  // and show a browser bubble, so our inline message never ran.
-                  noValidate
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    sendMagicLink("email");
+        {view === "sent" && (
+          <form className="mt-9 max-w-md" onSubmit={verifyCode} noValidate>
+            <p className="text-[15px] leading-relaxed text-slate-300">
+              We emailed a code to <span className="font-medium text-slate-50">{email.trim()}</span>. Type it here, or open
+              the link in that email. If you don't see it, check your spam folder.
+            </p>
+            <label htmlFor="login-code" className="sr-only">Sign-in code</label>
+            <div className="mt-5 flex gap-1.5" onPaste={handleOtpPaste}>
+              {Array.from({ length: OTP_LENGTH }).map((_, i) => (
+                <input
+                  key={i}
+                  id={i === 0 ? "login-code" : undefined}
+                  aria-label={i === 0 ? undefined : `Digit ${i + 1}`}
+                  ref={(el) => {
+                    codeRefs.current[i] = el;
+                    if (i === 0) codeRef.current = el;
                   }}
-                >
-                  <div>
-                    <label htmlFor="login-email" className="block text-xs font-medium text-slate-400">
-                      Email address
-                    </label>
-                    <input
-                      id="login-email"
-                      ref={emailRef}
-                      type="email"
-                      autoComplete="email"
-                      inputMode="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (error) setError("");
-                      }}
-                      className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-                    />
-                  </div>
+                  inputMode="numeric"
+                  autoComplete={i === 0 ? "one-time-code" : "off"}
+                  pattern="\d*"
+                  maxLength={1}
+                  value={code[i] || ""}
+                  onChange={(e) => handleOtpChange(i, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                  className="glass h-14 w-full min-w-0 rounded-xl text-center text-xl font-semibold text-slate-50 outline-none focus:ring-2 focus:ring-pulse-400"
+                />
+              ))}
+            </div>
+            {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
+            {problem}
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="submit" disabled={!!busy} className={primary}>{busy === "verify" ? "Checking…" : "Sign in"}</button>
+              <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy} className="text-sm text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
+                {busy === "resend" ? "Sending…" : "Send a new code"}
+              </button>
+              {back}
+            </div>
+          </form>
+        )}
+      </div>
 
-                  <button
-                    type="submit"
-                    disabled={!!busy}
-                    className={`${btn} ${primary}`}
-                  >
-                    {busy === "email" ? "Sending…" : "Send sign-in link"}
-                  </button>
-
-                  {error && <p className="text-sm text-red-300">{error}</p>}
-
-                  <button
-                    type="button"
-                    onClick={backToOptions}
-                    className="w-full text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
-                  >
-                    Use a different method
-                  </button>
-                </form>
-              )}
-            </>
-          )}
-
-          {view === "options" && error && (
-            <p className="mt-4 text-sm text-red-300">{error}</p>
-          )}
-
-          <p className="mt-6 text-sm text-slate-400">
-            No password needed. By continuing you accept the{" "}
-            <a href="/terms" className="underline underline-offset-2 hover:text-slate-100">terms</a> and{" "}
-            <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">privacy policy</a>.
-          </p>
-        </div>
-      </main>
-    </div>
+      <p className="text-xs text-slate-400">
+        No password needed. By continuing you accept the{" "}
+        <a href="/terms" className="underline underline-offset-2 hover:text-slate-100">terms</a> and{" "}
+        <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">privacy policy</a>.
+      </p>
+    </BubbleStory>
   );
 }

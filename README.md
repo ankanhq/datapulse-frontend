@@ -25,7 +25,7 @@ then work on the same data:
 You can look around as a guest, or sign in to keep your list of files and saved
 reports. Rows are held in the backend's memory while you work and then dropped (25 MB
 per file). The account keeps file names, column names, row counts and saved reports.
-Light and dark themes are both built in.
+The app opens dark; a light theme is one click away.
 
 ### Evidence Mode
 Turns your spreadsheet into a set of plain-English insights — with the proof
@@ -98,7 +98,8 @@ each user only ever sees their own datasets and reports.
 | `src/api.js` | Backend client: load, query, chart, compare, insights, export |
 | `src/App.jsx` | Open-a-file page, or the four views for the open dataset |
 | `src/theme.js`, `src/index.css` | Light/dark theme tokens and chart colours |
-| `src/components/Overview.jsx` | Chart, standout findings, column profiles |
+| `src/components/BubbleStory.jsx` | The sign-in page: sample rows as bubbles that sort into findings |
+| `src/components/Overview.jsx` | Standout findings, chart, column profiles |
 | `src/components/EvidenceMode.jsx` | Finding cards and the evidence drawer |
 | `src/components/CompareMode.jsx` | Period, group and file comparison |
 | `src/components/DataTable.jsx` | Table, filters, CSV export |

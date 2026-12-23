@@ -20,8 +20,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ['"Schibsted Grotesk Variable"', '"IBM Plex Sans"', "system-ui", "sans-serif"],
+        sans: ['"Geist Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Bricolage Grotesque Variable"', '"Geist Variable"', "system-ui", "sans-serif"],
       },
       colors: {
         slate: scale("slate", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
@@ -34,6 +34,8 @@ export default {
         // The highlighter. Reserved for evidence: rows that prove a finding.
         marker: v("marker"),
         "marker-ink": v("marker-ink"),
+        "marker-text": v("marker-text"), // the same yellow, readable as text
+        "accent-ink": v("accent-ink"), // text on a pulse-500 fill
       },
     },
   },
