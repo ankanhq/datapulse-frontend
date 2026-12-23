@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path((?!email-logo\\.png$).*)",
+      "has": [{ "type": "host", "value": "datapulse-frontend.vercel.app" }],
+      "destination": "https://rowmira.vercel.app/:path",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/report/(.*)", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" },
