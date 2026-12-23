@@ -103,6 +103,7 @@ function recolorForLight(type, data, scale) {
       out.borderWidth = 2 * scale;
     }
     if (type === "line") out.borderWidth = 2.5 * scale;
+    if (out.maxBarThickness) out.maxBarThickness *= scale;
     return out;
   });
   return clone;
@@ -119,9 +120,11 @@ export async function renderChartToCanvas({
   data,
   title,
   labelFormat,
+  horizontal = false,
   scale = 2,
   width = 880,
   height = 460,
+  bare = false, // just the chart, no title, caption or margins (for the PDF)
 }) {
   const pad = 28 * scale;
   const titleH = title ? 50 * scale : 18 * scale;
@@ -139,15 +142,46 @@ export async function renderChartToCanvas({
 
   const exportData = formatLabelsForExport(data, labelFormat);
   const opts = lightOptions(type, exportData.labels?.length || 0);
+  if (bare) {
+    opts.font = { family: '"Geist Variable", ui-sans-serif, system-ui, sans-serif' };
+    opts.plugins.legend = {
+      display: exportData.datasets.length > 1,
+      align: "start",
+      labels: { color: "#1e293b", boxWidth: 9 * scale, boxHeight: 2 * scale, font: { size: 8.5 } },
+    };
+    if (opts.scales) {
+      for (const axis of Object.values(opts.scales)) axis.ticks.font.size = 8;
+      opts.scales[horizontal ? "y" : "x"].grid.display = false;
+      opts.scales[horizontal ? "x" : "y"].beginAtZero = true;
+      opts.scales[horizontal ? "x" : "y"].ticks.maxTicksLimit = 5;
+    }
+  }
+  if (horizontal) {
+    opts.indexAxis = "y";
+    opts.scales.y.ticks.autoSkip = false;
+    delete opts.scales.y.ticks.maxTicksLimit;
+  }
   scaleFonts(opts, scale);
 
   const chart = new Chart(chartCanvas.getContext("2d"), {
     type,
-    data: recolorForLight(type, exportData, scale),
+    data: recolorForLight(type, exportData, bare ? scale * 0.55 : scale),
     options: opts,
   });
   // animation:false renders synchronously, but wait a frame to be safe.
   await nextFrame();
+
+  if (bare) {
+    const plain = document.createElement("canvas");
+    plain.width = chartW;
+    plain.height = chartH;
+    const g = plain.getContext("2d");
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, chartW, chartH);
+    g.drawImage(chartCanvas, 0, 0);
+    chart.destroy(); // clears its own canvas, so copy first
+    return plain;
+  }
 
   // 2. Composite onto the final white canvas.
   const out = document.createElement("canvas");

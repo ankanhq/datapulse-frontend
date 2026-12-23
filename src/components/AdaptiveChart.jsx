@@ -12,7 +12,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
-import { fetchChart, fetchSummary } from "../api";
+import { fetchChart, fetchInsights, fetchRows, fetchSummary } from "../api";
 import { dateAxisLabels, prettyName } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Icon from "./icons";
@@ -211,14 +211,28 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
     run(
       "pdf",
       async () => {
-        const [{ downloadReport }, summary] = await Promise.all([
+        const [{ downloadReport }, insights, summary] = await Promise.all([
           import("../lib/reportExport"),
+          // Same key as Overview, so this is normally already loaded. The report
+          // is still worth having without findings, so a failure isn't fatal.
+          queryClient
+            .ensureQueryData({
+              queryKey: ["insights", datasetId, "founder", null],
+              queryFn: () => fetchInsights(datasetId, { mode: "founder" }),
+            })
+            .catch(() => null),
           queryClient.ensureQueryData({
             queryKey: ["summary", datasetId],
             queryFn: () => fetchSummary(datasetId),
           }),
         ]);
-        return downloadReport({ datasetName, summary, chartConfig: exportConfig });
+        return downloadReport({
+          datasetName,
+          summary,
+          insights,
+          chartConfig: exportConfig,
+          getRows: (ids) => fetchRows(datasetId, ids),
+        });
       },
       "Report downloaded"
     );
