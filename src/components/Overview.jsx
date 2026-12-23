@@ -5,6 +5,7 @@ import { prefersReducedMotion } from "./evidenceVisuals";
 import { deriveTakeaways } from "./keyTakeaways";
 import AdaptiveChart from "./AdaptiveChart";
 import { findingFigure } from "./FindingFigure";
+import FixIt from "./FixIt";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
@@ -87,6 +88,7 @@ export default function Overview({ dataset, onOpenInsight }) {
   return (
     <div className="space-y-5">
       <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
+      <FixIt dataset={dataset} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}
