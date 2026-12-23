@@ -1,10 +1,7 @@
-import { useEffect, useState } from "react";
+import { fmtNumber } from "../lib/format";
 
-// Shared visual primitives for Evidence Mode. Used by both the login preview
-// (EvidencePreview) and the real insight cards (EvidenceMode) so the animated
-// sparkline, count-up numbers and trust meter read as one visual language.
-// CSS-only motion via the classes in index.css (animate-draw-line/area-in/
-// dot-in), all of which stand down under prefers-reduced-motion.
+// Small charts drawn from the numbers behind a finding, shared by Evidence and
+// saved reports. Plain HTML bars with their values printed beside them.
 
 export function prefersReducedMotion() {
   return (
@@ -13,65 +10,73 @@ export function prefersReducedMotion() {
   );
 }
 
-/** Count from 0 to `target` once per `runKey`, on rAF. Returns the live value. */
-export function useCountUp(target, runKey, duration = 1100) {
-  const [value, setValue] = useState(target);
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setValue(target);
-      return undefined;
-    }
-    let raf = 0;
-    let start = 0;
-    const tick = (now) => {
-      if (!start) start = now;
-      const t = Math.min(1, (now - start) / duration);
-      // easeOutCubic — quick to move, soft to land.
-      setValue(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, runKey, duration]);
-  return value;
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+function Bars({ rows, label }) {
+  const max = Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <ul aria-label={label} className="mt-4 space-y-1.5">
+      {rows.map((r) => (
+        <li key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+          <span className={`truncate ${r.strong ? "font-medium text-slate-50" : "text-slate-400"}`}>{r.label}</span>
+          <span className="block h-2.5">
+            <span
+              className={`block h-full rounded-r-sm ${r.strong ? "bg-pulse-400" : "bg-slate-600"}`}
+              style={{ width: `${Math.max(1, (r.value / max) * 100)}%` }}
+            />
+          </span>
+          <span className={`tabular text-right ${r.strong ? "font-medium text-slate-50" : "text-slate-400"}`}>{r.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-/** Sparkline whose stroke draws itself, with a soft area fill beneath. */
-export function Sparkline({ points, runKey }) {
-  const w = 260;
-  const h = 72;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const coords = points.map((p, i) => [
-    (i / (points.length - 1)) * w,
-    h - ((p - min) / span) * (h - 10) - 5,
-  ]);
-  const line = coords.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `${line} L${w},${h} L0,${h} Z`;
-  const [lx, ly] = coords[coords.length - 1];
-
+/** Before and after for each group, on one shared scale. */
+function Movers({ rows }) {
+  const max = Math.max(...rows.flatMap((r) => [r.first_half, r.second_half]), 1);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 h-[72px] w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="dp-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgb(59,158,255)" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="rgb(59,158,255)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path key={`a-${runKey}`} d={area} fill="url(#dp-spark)" className="animate-area-in" />
-      <path
-        key={`l-${runKey}`}
-        d={line}
-        fill="none"
-        stroke="rgb(59,158,255)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength="1"
-        className="animate-draw-line"
-      />
-      <circle key={`d-${runKey}`} cx={lx} cy={ly} r="3.5" fill="rgb(59,158,255)" className="animate-dot-in" />
-    </svg>
+    <div className="mt-4">
+      <p className="flex gap-4 text-xs text-slate-400">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-600" />Earlier half</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-pulse-400" />Later half</span>
+      </p>
+      <ul className="mt-2 space-y-2">
+        {rows.map((r) => (
+          <li key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+            <span className="truncate text-slate-200">{r.label}</span>
+            <span className="space-y-0.5">
+              <span className="block h-1.5 rounded-r-sm bg-slate-600" style={{ width: `${Math.max(1, (r.first_half / max) * 100)}%` }} />
+              <span className="block h-1.5 rounded-r-sm bg-pulse-400" style={{ width: `${Math.max(1, (r.second_half / max) * 100)}%` }} />
+            </span>
+            <span className="tabular text-right text-slate-400">
+              {fmtNumber(r.first_half)} to <span className="font-medium text-slate-50">{fmtNumber(r.second_half)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
+}
+
+/** The picture for a finding, when its numbers have one. Otherwise nothing. */
+export function InsightVisual({ metrics = {} }) {
+  const { weekday_counts: week, busiest_weekday: busiest, top_movers: movers } = metrics;
+  if (week && typeof week === "object") {
+    const rows = WEEK.filter((d) => d in week).map((d) => ({
+      label: d, value: week[d], text: fmtNumber(week[d]), strong: d === busiest,
+    }));
+    if (rows.length > 1) return <Bars rows={rows} label="Rows per weekday" />;
+  }
+  if (Array.isArray(movers) && movers.length && movers.every((m) => Number.isFinite(m.first_half) && Number.isFinite(m.second_half))) {
+    return <Movers rows={movers.slice(0, 4)} />;
+  }
+  if (Number.isFinite(metrics.share_pct) && metrics.dominant_value != null) {
+    const rows = [{ label: String(metrics.dominant_value), value: metrics.share_pct, text: `${fmtNumber(metrics.share_pct, 0)}%`, strong: true }];
+    if (metrics.runner_up != null && Number.isFinite(metrics.runner_up_share_pct)) {
+      rows.push({ label: String(metrics.runner_up), value: metrics.runner_up_share_pct, text: `${fmtNumber(metrics.runner_up_share_pct, 0)}%` });
+    }
+    return <Bars rows={rows} label="Share of rows" />;
+  }
+  return null;
 }

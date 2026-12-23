@@ -2,157 +2,178 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens. tailwind.config.js explains what each step is for.
+   public/theme.js sets data-theme on <html> before first paint. */
 @layer base {
+  :root {
+    color-scheme: light;
+    --slate-50: 13 20 17;
+    --slate-100: 23 32 28;
+    --slate-200: 38 48 44;
+    --slate-300: 55 66 61;
+    --slate-400: 74 86 80;
+    --slate-500: 92 105 99;
+    --slate-600: 141 153 147;
+    --slate-700: 198 207 202;
+    --slate-800: 227 232 229;
+    --slate-900: 255 255 255;
+    --slate-950: 243 246 244;
+    --pulse-50: 240 248 245;
+    --pulse-100: 6 56 42;
+    --pulse-200: 8 74 56;
+    --pulse-300: 10 92 69;
+    --pulse-400: 11 110 82;
+    --pulse-500: 11 110 82;
+    --pulse-600: 8 86 63;
+    --emerald-100: 11 74 50;
+    --emerald-200: 12 85 57;
+    --emerald-300: 13 98 66;
+    --emerald-400: 15 115 80;
+    --emerald-500: 22 160 109;
+    --emerald-600: 15 115 80;
+    --emerald-700: 124 199 168;
+    --emerald-900: 191 227 211;
+    --emerald-950: 227 244 236;
+    --amber-100: 92 58 0;
+    --amber-200: 107 68 0;
+    --amber-300: 122 78 0;
+    --amber-400: 143 92 0;
+    --amber-500: 212 145 0;
+    --amber-600: 143 92 0;
+    --amber-700: 226 185 92;
+    --amber-900: 240 217 163;
+    --amber-950: 253 244 222;
+    --red-100: 122 21 21;
+    --red-200: 138 26 26;
+    --red-300: 163 32 32;
+    --red-400: 180 37 37;
+    --red-500: 214 60 60;
+    --red-600: 180 37 37;
+    --red-700: 227 154 154;
+    --red-900: 242 204 204;
+    --red-950: 252 235 235;
+    --orange-100: 107 47 0;
+    --orange-200: 125 55 0;
+    --orange-300: 150 66 0;
+    --orange-400: 168 75 0;
+    --orange-500: 217 115 13;
+    --orange-600: 168 75 0;
+    --orange-700: 232 174 124;
+    --orange-900: 245 214 188;
+    --orange-950: 253 241 232;
+    --marker: 255 229 102;
+    --marker-ink: 38 32 0;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --slate-50: 246 248 247;
+    --slate-100: 232 237 234;
+    --slate-200: 213 221 217;
+    --slate-300: 188 199 193;
+    --slate-400: 160 173 166;
+    --slate-500: 138 152 145;
+    --slate-600: 93 107 100;
+    --slate-700: 58 71 64;
+    --slate-800: 40 50 45;
+    --slate-900: 24 32 28;
+    --slate-950: 16 22 19;
+    --pulse-50: 18 38 31;
+    --pulse-100: 205 243 229;
+    --pulse-200: 163 230 205;
+    --pulse-300: 116 214 178;
+    --pulse-400: 79 199 155;
+    --pulse-500: 18 128 95;
+    --pulse-600: 15 110 82;
+    --emerald-100: 208 245 228;
+    --emerald-200: 169 235 207;
+    --emerald-300: 127 221 180;
+    --emerald-400: 84 203 152;
+    --emerald-500: 47 174 123;
+    --emerald-600: 18 128 95;
+    --emerald-700: 29 107 76;
+    --emerald-900: 27 70 52;
+    --emerald-950: 18 40 31;
+    --amber-100: 251 233 191;
+    --amber-200: 245 216 143;
+    --amber-300: 235 195 98;
+    --amber-400: 221 174 61;
+    --amber-500: 201 149 29;
+    --amber-600: 166 119 8;
+    --amber-700: 122 90 18;
+    --amber-900: 77 59 20;
+    --amber-950: 43 34 16;
+    --red-100: 251 217 217;
+    --red-200: 247 186 186;
+    --red-300: 241 154 154;
+    --red-400: 234 124 124;
+    --red-500: 220 84 84;
+    --red-600: 194 59 59;
+    --red-700: 126 49 49;
+    --red-900: 84 38 38;
+    --red-950: 46 24 24;
+    --orange-100: 251 224 204;
+    --orange-200: 247 200 165;
+    --orange-300: 240 171 121;
+    --orange-400: 230 143 80;
+    --orange-500: 217 118 42;
+    --orange-600: 184 92 22;
+    --orange-700: 122 68 25;
+    --orange-900: 80 48 26;
+    --orange-950: 43 28 18;
+    --marker: 92 77 16;
+    --marker-ink: 255 243 196;
+  }
+
   body {
-    @apply bg-slate-950 text-slate-100 antialiased;
+    @apply bg-slate-950 font-sans text-slate-100 antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    letter-spacing: -0.012em;
+  }
+  table, .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--pulse-400));
+    outline-offset: 2px;
   }
 }
 
-/* Subtle entrance used by cards and panels. */
+@layer components {
+  .panel {
+    @apply rounded-lg border border-slate-800 bg-slate-900;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-100 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field {
+    @apply rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-400 focus:outline-none focus:ring-1 focus:ring-pulse-400 disabled:opacity-60;
+  }
+}
+
+/* Motion answers an action (drawer opens, evidence gets marked) and nothing else. */
 @layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.35s ease-out both;
-  }
-  /* Evidence drawer slide-over. */
-  .animate-slide-in {
-    animation: slideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  /* Login card entrance: a slightly longer fade + slide than the panel default. */
-  .animate-rise-in {
-    animation: riseIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  /* Slow, soft "pulse" glow on the DataPulse logo mark (one subtle loop). */
-  .animate-logo-pulse {
-    animation: logoPulse 3.4s ease-in-out infinite;
-  }
-  /* Login backdrop: two large colour fields drifting slowly past each other.
-     Transform/opacity only, so it stays on the compositor and never janks. */
-  .animate-aurora {
-    animation: aurora 26s ease-in-out infinite;
-  }
-  .animate-aurora-slow {
-    animation: aurora 34s ease-in-out infinite reverse;
-  }
-  /* Evidence preview: the sparkline draws itself, then the pieces settle in. */
-  .animate-draw-line {
-    stroke-dasharray: 1;
-    animation: drawLine 1.4s cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
-  .animate-area-in {
-    animation: fadeIn 1.2s 0.5s ease-out both;
-  }
-  .animate-dot-in {
-    animation: dotIn 0.4s 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  }
-  .animate-card-in {
-    animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  .animate-fade-in { animation: fadeIn 0.18s ease-out both; }
+  .animate-slide-in { animation: slideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  /* The highlighter stroke: ink runs left to right across the row, once. */
+  .marker-sweep {
+    background-image: linear-gradient(rgb(var(--marker)), rgb(var(--marker)));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    animation: markerSweep 0.9s 0.35s cubic-bezier(0.65, 0, 0.35, 1) both;
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes markerSweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
 
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* A gentle scaling glow — understated, single accent colour, no flashing. */
-@keyframes logoPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(26, 133, 255, 0);
-  }
-  50% {
-    transform: scale(1.05);
-    box-shadow: 0 0 26px 6px rgba(26, 133, 255, 0.28);
-  }
-}
-
-@keyframes aurora {
-  0%,
-  100% {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(6%, 5%, 0) scale(1.15);
-    opacity: 0.8;
-  }
-}
-
-@keyframes drawLine {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes dotIn {
-  from {
-    opacity: 0;
-    r: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes cardIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Respect users who prefer reduced motion. The preview's JS loop checks the
-   same query, so the card settles on its final numbers instead of cycling. */
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-slide-in,
-  .animate-rise-in,
-  .animate-logo-pulse,
-  .animate-aurora,
-  .animate-aurora-slow,
-  .animate-draw-line,
-  .animate-area-in,
-  .animate-dot-in,
-  .animate-card-in {
-    animation: none;
-  }
-  .animate-draw-line {
-    stroke-dasharray: none;
-  }
+  .marker-sweep { animation: none; }
 }

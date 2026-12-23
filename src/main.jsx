@@ -7,6 +7,10 @@ import Layout from "./components/Layout";
 import Spinner from "./components/Spinner";
 import LegalPage from "./components/LegalPage";
 import { ensureAuthReady } from "./supabase";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource-variable/schibsted-grotesk";
 import "./index.css";
 
 const ReportView = lazy(() => import("./components/ReportView"));
@@ -35,7 +39,7 @@ function buildRoot() {
     <AuthGate>
       {({ user, signOut }) => (
         <Layout user={user} onSignOut={signOut}>
-          <Suspense fallback={<Spinner label="Loading shared report…" className="mt-8" />}>
+          <Suspense fallback={<Spinner label="Loading report…" className="mt-8" />}>
             <ReportView token={reportMatch[1]} />
           </Suspense>
         </Layout>

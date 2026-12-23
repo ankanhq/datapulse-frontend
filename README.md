@@ -14,22 +14,18 @@ separate FastAPI + DuckDB service.
 
 ## What it does
 
-Drop in a CSV or Excel file — or paste spreadsheet text, or paste a file straight
-from the clipboard (like you would in a chat app) — and DataPulse detects your
-columns and renders a live dashboard:
+Open a CSV or Excel file, paste rows, or link a published Google Sheet. Four views
+then work on the same data:
 
-- **Auto-detected schema** — each column is typed as number, date, or text, and
-  the whole UI adapts to it.
-- **Summary panel** — total rows/columns plus per-column basics.
-- **Data Explorer** — a paginated table with click-to-sort headers and a filter
-  builder whose operators change with the column type.
-- **Adaptive chart** — pick any column; text columns get category counts, date
-  columns get a time series (with count/avg/sum), number columns get a histogram.
-- **CSV export** of the current filtered + sorted view.
+- **Overview**: a chart, the findings that stand out, and a profile of every column.
+- **Evidence**: each finding with the numbers and the exact rows behind it.
+- **Compare**: two periods, two groups or two files side by side.
+- **Data**: a sortable, filterable table with CSV export.
 
-There's a "Try with sample data" button so the dashboard works on first visit,
-and everything is free with no signup. Files are capped at 25 MB and are never
-stored — they're processed in memory by the backend and evicted automatically.
+You can look around as a guest, or sign in to keep your list of files and saved
+reports. Rows are held in the backend's memory while you work and then dropped (25 MB
+per file). The account keeps file names, column names, row counts and saved reports.
+Light and dark themes are both built in.
 
 ### Evidence Mode
 Turns your spreadsheet into a set of plain-English insights — with the proof
@@ -39,7 +35,8 @@ concentration, outliers, missing-data checks, correlations, and what changed mos
 over time. Each insight carries a confidence score and a trust score, and a
 **Show evidence** button opens the exact rows and the calculation behind the
 claim. Use **Explain for** (Student / Analyst / Founder / Manager / Researcher) to
-reword the story, and **Generate report** to create a read-only shareable page.
+reword the story, and **Save report** to keep a
+read-only copy. A saved report opens only for the account that made it.
 
 ![Evidence Mode](evidence.png)
 
@@ -98,14 +95,14 @@ each user only ever sees their own datasets and reports.
 
 | File | Purpose |
 |------|---------|
-| `src/api.js` | Dataset-scoped client: upload, paste, sample, summary, query, chart, export |
-| `src/App.jsx` | Switches between the upload landing and the dashboard for the active dataset |
-| `src/components/UploadLanding.jsx` | Empty state: drag-and-drop upload, paste box, clipboard-file paste, sample button |
-| `src/components/SummaryPanel.jsx` | Stat cards and per-column stats |
-| `src/components/DataTable.jsx` | Paginated, sortable table with a per-type filter builder and CSV export |
-| `src/components/AdaptiveChart.jsx` | Column picker + a chart that adapts to the column's type |
-| `src/components/Layout.jsx` | App shell |
-| `src/components/Spinner.jsx` | Loading indicator |
+| `src/api.js` | Backend client: load, query, chart, compare, insights, export |
+| `src/App.jsx` | Open-a-file page, or the four views for the open dataset |
+| `src/theme.js`, `src/index.css` | Light/dark theme tokens and chart colours |
+| `src/components/Overview.jsx` | Chart, standout findings, column profiles |
+| `src/components/EvidenceMode.jsx` | Finding cards and the evidence drawer |
+| `src/components/CompareMode.jsx` | Period, group and file comparison |
+| `src/components/DataTable.jsx` | Table, filters, CSV export |
+| `public/theme.js` | Sets the theme before first paint |
 
 ## Deployment
 

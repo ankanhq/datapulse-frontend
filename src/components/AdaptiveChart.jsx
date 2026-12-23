@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { Bar, Line, Doughnut } from "react-chartjs-2";
+import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,44 +8,26 @@ import {
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Tooltip,
   Legend,
   Filler,
 } from "chart.js";
 import { fetchChart, fetchSummary } from "../api";
+import { dateAxisLabels, prettyName } from "../lib/format";
+import { axisOptions, chartColors, useTheme } from "../theme";
+import Icon from "./icons";
 import Spinner from "./Spinner";
 
 ChartJS.register(
   CategoryScale, LinearScale, PointElement, LineElement,
-  BarElement, ArcElement, Tooltip, Legend, Filler
+  BarElement, Tooltip, Legend, Filler
 );
 
-const PALETTE = ["#1a85ff", "#22c55e", "#f59e0b", "#a855f7", "#ef4444", "#14b8a6", "#eab308", "#ec4899"];
 // Mirrors the backend cap on split-by series (main.py SPLIT_SERIES_TOP_N).
 const SPLIT_SERIES_TOP_N = 8;
-const inputClass =
-  "rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-sm text-slate-100 focus:border-pulse-500 focus:outline-none";
+const MAX_BARS = 12;
 
-const AXIS = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { labels: { color: "#cbd5e1" } } },
-  scales: {
-    x: { ticks: { color: "#94a3b8", maxTicksLimit: 14 }, grid: { color: "rgba(148,163,184,0.1)" } },
-    y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
-  },
-};
-
-const AGG_LABEL = { avg: "Average", sum: "Total", count: "Count", min: "Minimum", max: "Maximum" };
-
-function prettyName(name) {
-  return String(name || "")
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (m) => m.toUpperCase());
-}
+const AGG_LABEL = { avg: "Average", sum: "Total", count: "Rows" };
 
 // The chart kind is decided by the selected column's type.
 function chartTypeFor(colType) {
@@ -54,7 +36,9 @@ function chartTypeFor(colType) {
   return "category_counts";
 }
 
-export default function AdaptiveChart({ datasetId, datasetName, columns }) {
+export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange }) {
+  const theme = useTheme();
+  const colors = chartColors(theme);
   const queryClient = useQueryClient();
   const numericColumns = useMemo(
     () => columns.filter((c) => c.type === "number"),
@@ -64,11 +48,6 @@ export default function AdaptiveChart({ datasetId, datasetName, columns }) {
     () => columns.filter((c) => c.type === "text"),
     [columns]
   );
-  // Default to the first date column if present (most interesting), else first column.
-  const defaultCol =
-    columns.find((c) => c.type === "date")?.name ?? columns[0]?.name ?? "";
-
-  const [column, setColumn] = useState(defaultCol);
   const [agg, setAgg] = useState("count");
   const [yColumn, setYColumn] = useState(numericColumns[0]?.name ?? "");
   const [splitBy, setSplitBy] = useState(""); // "" = single line
@@ -100,113 +79,90 @@ export default function AdaptiveChart({ datasetId, datasetName, columns }) {
     enabled: !!column,
   });
 
-  const points = data?.data ?? [];
+  // While a new column loads, `data` is still the previous column's. Its points
+  // have a different shape, so drawing them here gives a broken chart.
+  const stale = !!data && (data.column !== column || data.chart_type !== chartType || !!data.series !== splitActive);
+  const points = stale ? [] : data?.data ?? [];
 
-  // Build the Chart.js descriptor once so it drives both the live (dark) chart
+  // Build the Chart.js descriptor once so it drives both the on-screen chart
   // and the white-background exports.
-  const DOUGHNUT_OPTS = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } },
-  };
-
-  let chartJsType = null;
-  let chartData = null;
-  let chartOptions = AXIS;
-  let defaultTitle = column;
+  const wholeNumbers = chartType !== "time_series" || agg === "count";
+  let chartJsType = "bar";
+  let chartOptions = axisOptions(theme, { wholeNumbers });
+  let chartData;
+  let defaultTitle;
+  let chartHeight = 320;
+  const bar = { backgroundColor: colors.series[0], borderRadius: 2, categoryPercentage: 0.92, barPercentage: 0.94 };
 
   if (chartType === "time_series") {
     chartJsType = "line";
-    const metric = agg === "count" ? "Count" : `${AGG_LABEL[agg]} ${prettyName(yColumn)}`;
+    const metric = agg === "count" ? "Rows" : `${AGG_LABEL[agg]} ${prettyName(yColumn).toLowerCase()}`;
+    const per = data?.interval && !stale ? ` per ${data.interval}` : " over time";
     if (splitActive) {
       // One line per category value (from the backend's { labels, series } shape).
-      const labels = data?.labels ?? [];
-      const series = data?.series ?? [];
-      defaultTitle = `${metric} by ${prettyName(column)}, per ${prettyName(splitBy)}`;
+      const labels = stale ? [] : data?.labels ?? [];
+      const series = stale ? [] : data?.series ?? [];
+      defaultTitle = `${metric}${per}, by ${prettyName(splitBy).toLowerCase()}`;
+      chartOptions = axisOptions(theme, { legend: true, wholeNumbers });
       chartData = {
-        labels,
+        labels: dateAxisLabels(labels, data?.interval),
         datasets: series.map((s, i) => ({
           label: String(s.key),
           data: s.values,
-          borderColor: PALETTE[i % PALETTE.length],
-          backgroundColor: PALETTE[i % PALETTE.length],
+          borderColor: colors.series[i % colors.series.length],
+          backgroundColor: colors.series[i % colors.series.length],
+          borderWidth: 2,
           fill: false,
-          tension: 0.3,
           spanGaps: true,
           pointRadius: labels.length > 60 ? 0 : 2,
         })),
       };
     } else {
-      defaultTitle = `${metric} by ${prettyName(column)}`;
+      defaultTitle = `${metric}${per}`;
       chartData = {
-        labels: points.map((p) => p.time),
+        labels: dateAxisLabels(points.map((p) => p.time), data?.interval),
         datasets: [
           {
             label: metric,
             data: points.map((p) => p.value),
-            borderColor: "#1a85ff",
-            backgroundColor: "rgba(26,133,255,0.15)",
+            borderColor: colors.series[0],
+            backgroundColor: colors.fill,
+            borderWidth: 2,
             fill: true,
-            tension: 0.3,
             pointRadius: points.length > 60 ? 0 : 2,
+            pointHoverRadius: 4,
           },
         ],
       };
     }
   } else if (chartType === "numeric_histogram") {
-    chartJsType = "bar";
-    defaultTitle = `Distribution of ${prettyName(column)}`;
+    defaultTitle = `How ${prettyName(column).toLowerCase()} is spread`;
     chartData = {
       labels: points.map((p) => p.label),
-      datasets: [
-        {
-          label: `${prettyName(column)} Count`,
-          data: points.map((p) => p.count),
-          backgroundColor: "#1a85ff",
-        },
-      ],
+      datasets: [{ label: "Rows", data: points.map((p) => p.count), ...bar }],
     };
   } else {
-    // category_counts — doughnut when few categories, bar when many.
-    const labels = points.map((p) => p.label);
-    const counts = points.map((p) => p.count);
-    defaultTitle = `Rows by ${prettyName(column)}`;
-    if (labels.length <= 8) {
-      chartJsType = "doughnut";
-      chartOptions = DOUGHNUT_OPTS;
-      chartData = {
-        labels,
-        datasets: [
-          {
-            label: "Rows",
-            data: counts,
-            backgroundColor: labels.map((_, i) => PALETTE[i % PALETTE.length]),
-            borderColor: "#0f172a",
-            borderWidth: 2,
-          },
-        ],
-      };
-    } else {
-      chartJsType = "bar";
-      chartData = {
-        labels,
-        datasets: [{ label: "Rows", data: counts, backgroundColor: "#1a85ff" }],
-      };
-    }
+    // Horizontal bars: names stay readable and lengths are easy to compare.
+    const shown = points.slice(0, MAX_BARS);
+    defaultTitle = `Rows by ${prettyName(column).toLowerCase()}`;
+    chartOptions = axisOptions(theme, { horizontal: true, wholeNumbers });
+    chartHeight = Math.max(200, Math.min(400, shown.length * 34 + 40));
+    chartData = {
+      labels: shown.map((p) => p.label ?? "(blank)"),
+      datasets: [{ label: "Rows", data: shown.map((p) => p.count), ...bar, maxBarThickness: 24 }],
+    };
   }
 
-  const COMPONENT = { line: Line, bar: Bar, doughnut: Doughnut }[chartJsType];
-  const chartEl = chartData ? <COMPONENT data={chartData} options={chartOptions} /> : null;
+  const Chart = chartJsType === "line" ? Line : Bar;
 
   // Row/point presence across both shapes (single `data` vs split `series`).
-  const chartLen = splitActive ? (data?.labels?.length ?? 0) : points.length;
+  const chartLen = stale ? 0 : splitActive ? (data?.labels?.length ?? 0) : points.length;
   const hasChart = chartLen > 0 && !!chartData;
   const exportTitle = title.trim() || defaultTitle;
   const exportConfig = {
     type: chartJsType,
     data: chartData,
     title: exportTitle,
-    labelFormat: chartType === "time_series" ? "date" : undefined,
     meta: { chartType, column, columnType: colType, agg, yColumn, points },
   };
 
@@ -268,171 +224,97 @@ export default function AdaptiveChart({ datasetId, datasetName, columns }) {
     );
 
   return (
-    <div className="animate-fade-in rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold sm:text-lg">Chart</h2>
+    <section className="panel flex h-full flex-col p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-slate-50">{defaultTitle}</h2>
+          {splitActive && (
+            <p className="mt-0.5 text-sm text-slate-400">The {SPLIT_SERIES_TOP_N} largest groups at most.</p>
+          )}
+          {chartType === "category_counts" && points.length > MAX_BARS && (
+            <p className="mt-0.5 text-sm text-slate-400">The {MAX_BARS} most common values.</p>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs text-slate-400">Column</label>
-          <select className={inputClass} value={column} onChange={(e) => setColumn(e.target.value)}>
+          <select aria-label="Column to chart" className="field max-w-[11rem]" value={column} onChange={(e) => onColumnChange(e.target.value)}>
             {columns.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name} ({c.type})
-              </option>
+              <option key={c.name} value={c.name}>{c.name}</option>
             ))}
           </select>
-
           {chartType === "time_series" && (
             <>
-              <select className={inputClass} value={agg} onChange={(e) => setAgg(e.target.value)}>
-                <option value="count">count</option>
-                <option value="avg" disabled={!numericColumns.length}>avg</option>
-                <option value="sum" disabled={!numericColumns.length}>sum</option>
+              <select aria-label="Measure" className="field" value={agg} onChange={(e) => setAgg(e.target.value)}>
+                <option value="count">Row count</option>
+                <option value="avg" disabled={!numericColumns.length}>Average of</option>
+                <option value="sum" disabled={!numericColumns.length}>Total of</option>
               </select>
               {agg !== "count" && (
-                <select className={inputClass} value={yColumn} onChange={(e) => setYColumn(e.target.value)}>
+                <select aria-label="Number column" className="field max-w-[10rem]" value={yColumn} onChange={(e) => setYColumn(e.target.value)}>
                   {numericColumns.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}
-                    </option>
+                    <option key={c.name} value={c.name}>{c.name}</option>
                   ))}
                 </select>
               )}
               {categoryColumns.length > 0 && (
-                <>
-                  <label className="text-xs text-slate-400">Split by</label>
-                  <select className={inputClass} value={splitBy} onChange={(e) => setSplitBy(e.target.value)}>
-                    <option value="">None</option>
-                    {categoryColumns.map((c) => (
-                      <option key={c.name} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
+                <select aria-label="Split into lines by" className="field max-w-[11rem]" value={splitBy} onChange={(e) => setSplitBy(e.target.value)}>
+                  <option value="">No split</option>
+                  {categoryColumns.map((c) => (
+                    <option key={c.name} value={c.name}>Split by {c.name}</option>
+                  ))}
+                </select>
               )}
             </>
           )}
         </div>
       </div>
 
-      <p className="mb-3 text-xs text-slate-500">
-        {chartType === "time_series" &&
-          (splitActive
-            ? `Trend over time — one line per ${prettyName(splitBy)} (top ${SPLIT_SERIES_TOP_N}).`
-            : "Trend over time — choose an aggregation, and optionally split by a category.")}
-        {chartType === "numeric_histogram" && "Distribution of values across bins."}
-        {chartType === "category_counts" && "Row counts per distinct value (top 50)."}
-      </p>
-
-      <div className="relative h-80">
+      <div className="relative flex-1" style={{ minHeight: chartHeight }} aria-busy={isFetching}>
         {isError ? (
-          <p className="text-sm text-red-400">Error: {error.message}</p>
-        ) : isLoading ? (
-          <Spinner label="Loading chart…" />
+          <p className="text-sm text-red-300">The chart didn't load: {error.message}</p>
+        ) : isLoading || stale ? (
+          <Spinner label="Drawing chart…" />
         ) : chartLen === 0 ? (
-          <p className="text-sm text-slate-500">No data to chart for this column.</p>
+          <p className="text-sm text-slate-400">This column has no values to chart.</p>
         ) : (
-          <>
-            {isFetching && (
-              <span className="absolute right-0 top-0 z-10">
-                <Spinner label="" />
-              </span>
-            )}
-            {chartEl}
-          </>
+          <div className="absolute inset-0">
+            {/* Keyed by orientation: Chart.js can't switch axes on a live chart. */}
+            <Chart
+              key={`${chartJsType}-${chartOptions.indexAxis}`}
+              data={chartData}
+              options={chartOptions}
+              role="img"
+              aria-label={defaultTitle}
+            />
+          </div>
         )}
       </div>
 
-      {/* Export / share toolbar — turns the current chart into slide-ready output. */}
-      <div className="mt-4 border-t border-slate-800 pt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={defaultTitle || "Chart title"}
-            title="Optional title shown at the top of the exported image"
-            aria-label="Export chart title"
-            className={`${inputClass} min-w-0 flex-1 sm:max-w-xs`}
-            disabled={!hasChart}
-          />
-          <button
-            type="button"
-            onClick={onExportPng}
-            disabled={!hasChart || !!busy}
-            title="Download the chart as a high-resolution PNG on a white background"
-            aria-label="Export chart as PNG"
-            className={btnClass}
-          >
-            <ImgIcon />
-            {busy === "png" ? "Exporting…" : "Export chart"}
-          </button>
-          <button
-            type="button"
-            onClick={onCopy}
-            disabled={!hasChart || !!busy}
-            title="Copy the chart image to the clipboard for pasting into slides/docs"
-            aria-label="Copy chart image to clipboard"
-            className={btnClass}
-          >
-            <CopyIcon />
-            {busy === "copy" ? "Copying…" : "Copy to clipboard"}
-          </button>
-          <button
-            type="button"
-            onClick={onReport}
-            disabled={!hasChart || !!busy}
-            title="Download a one-page PDF report (stats + chart) on a white background"
-            aria-label="Download one-page PDF report"
-            className="inline-flex items-center gap-1.5 rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <DocIcon />
-            {busy === "pdf" ? "Building…" : "Download report"}
-          </button>
-        </div>
-        {exportState && (
-          <p
-            className={`mt-2 text-xs ${
-              exportState.kind === "err" ? "text-red-400" : "text-emerald-400"
-            }`}
-          >
-            {exportState.msg}
-          </p>
-        )}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-4">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title for the image (optional)"
+          aria-label="Title for the exported image"
+          className="field min-w-0 flex-1 basis-48"
+          disabled={!hasChart}
+        />
+        <button type="button" onClick={onExportPng} disabled={!hasChart || !!busy} className="btn">
+          <Icon name="image" />
+          {busy === "png" ? "Saving…" : "Save PNG"}
+        </button>
+        <button type="button" onClick={onCopy} disabled={!hasChart || !!busy} className="btn">
+          <Icon name="copy" />
+          {busy === "copy" ? "Copying…" : "Copy image"}
+        </button>
+        <button type="button" onClick={onReport} disabled={!hasChart || !!busy} className="btn">
+          <Icon name="file" />
+          {busy === "pdf" ? "Building…" : "PDF report"}
+        </button>
+        <p role="status" className={`w-full text-sm empty:hidden ${exportState?.kind === "err" ? "text-red-300" : "text-emerald-300"}`}>
+          {exportState?.msg}
+        </p>
       </div>
-    </div>
-  );
-}
-
-const btnClass =
-  "inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 " +
-  "text-sm font-medium text-slate-100 transition hover:bg-slate-700 " +
-  "disabled:cursor-not-allowed disabled:opacity-40";
-
-function ImgIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <circle cx="8.5" cy="9.5" r="1.5" />
-      <path d="M21 16l-5-5L5 20" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CopyIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V5a2 2 0 012-2h10" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function DocIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" strokeLinejoin="round" />
-      <path d="M14 3v5h5M9 13h6M9 17h6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </section>
   );
 }

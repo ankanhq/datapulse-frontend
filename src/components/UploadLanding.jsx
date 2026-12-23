@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { uploadDataset, pasteDataset, loadSampleDataset, loadUrlDataset, API_BASE } from "../api";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSummary, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
+import { fmtDate } from "../lib/format";
+import Icon from "./icons";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
 
@@ -36,13 +39,66 @@ function fileFromClipboard(e) {
   return null;
 }
 
-function Feature({ title, body }) {
+const MAX_RECENT = 6;
+
+/** Files this account opened before. The server keeps an uploaded file's rows only
+ *  for a short while, so opening an old one can fail; say so on that row. */
+function Recent({ disabled, onOpen }) {
+  const { data } = useQuery({ queryKey: ["datasets"], queryFn: listDatasets, staleTime: 0, retry: false });
+  const [opening, setOpening] = useState(null);
+  const [gone, setGone] = useState({});
+
+  // The sample has its own button, so leave it out of the list.
+  const items = (data ?? []).filter((d) => d.source !== "sample").slice(0, MAX_RECENT);
+  if (!items.length) return null;
+
+  async function open(d) {
+    setOpening(d.dataset_id);
+    try {
+      await fetchSummary(d.dataset_id); // reloads linked sheets; throws if the rows are gone
+      onOpen(d);
+    } catch (e) {
+      const missing = /HTTP 404/.test(e.message);
+      setGone((g) => ({ ...g, [d.dataset_id]: missing ? "No longer on the server. Upload it again." : e.message }));
+      setOpening(null);
+    }
+  }
+
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-4">
-      <p className="text-sm font-medium text-slate-200">{title}</p>
-      <p className="mt-1 text-xs leading-relaxed text-slate-400">{body}</p>
-    </div>
+    <section>
+      <h2 className="text-base font-semibold text-slate-50">Recent files</h2>
+      <ul className="panel mt-3 overflow-hidden">
+        {items.map((d) => {
+          const problem = gone[d.dataset_id];
+          return (
+            <li key={d.dataset_id} className="border-b border-slate-800 last:border-0">
+              <button
+                type="button"
+                onClick={() => open(d)}
+                disabled={disabled || !!opening || !!problem}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-slate-800/50"
+              >
+                <span className="text-slate-500"><Icon name={d.source === "url" ? "link" : "file"} className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-slate-100">{d.name}</span>
+                  <span className={`block text-xs ${problem ? "text-amber-300" : "text-slate-400"}`}>
+                    {problem || `${d.row_count.toLocaleString()} rows, ${openedOn(d.created_at)}`}
+                  </span>
+                </span>
+                {opening === d.dataset_id ? <Spinner label="" /> : !problem && <span className="text-slate-500"><Icon name="chevron" /></span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
+}
+
+function openedOn(epochSeconds) {
+  const d = new Date(epochSeconds * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return fmtDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
 }
 
 export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
@@ -62,9 +118,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       setRetryAction(null);
       return await fn();
     } catch (e) {
-      setError(
-        `${e.message} The backend may be waking from sleep — try again in a moment.`
-      );
+      setError(e.message);
       setRetryAction(() => retry);
       return null;
     }
@@ -178,50 +232,27 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabClass = (active) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium transition ${
-      active ? "bg-pulse-500 text-white" : "text-slate-300 hover:bg-slate-800"
+    `-mb-px border-b-2 px-1 pb-2.5 text-sm font-medium transition-colors ${
+      active ? "border-pulse-400 text-slate-50" : "border-transparent text-slate-400 hover:text-slate-100"
     }`;
+  const tab = (id, label) => (
+    <button type="button" aria-pressed={mode === id} className={tabClass(mode === id)} onClick={() => { setMode(id); setError(""); }}>
+      {label}
+    </button>
+  );
 
   return (
-    <div className="animate-fade-in mx-auto max-w-3xl">
-      <div className="mb-6 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-100 sm:text-3xl">
-          Explore any spreadsheet, instantly
-        </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
-          Upload or paste a CSV or Excel file and DataPulse detects your columns, then gives
-          you live summary stats, a sortable/filterable table, adaptive charts, and CSV
-          export — no setup, no account.
-        </p>
-        {/* Quick-glance value line: an at-a-glance summary above the fold; the
-            detailed feature cards still live at the bottom of the page. */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {[
-            "📊 Instant charts",
-            "🔎 Plain-English insights",
-            "🔒 Private — nothing stored",
-          ].map((label) => (
-            <span
-              key={label}
-              className="inline-flex items-center rounded-full border border-slate-800 bg-slate-900/60 px-3 py-1 text-xs font-medium text-slate-300"
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-      </div>
+    <div className="mx-auto grid max-w-5xl gap-x-12 gap-y-10 py-4 sm:py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0">
+      <h1 className="text-3xl font-bold text-slate-50" style={{ letterSpacing: "-0.025em" }}>Open a spreadsheet</h1>
+      <p className="mt-2 max-w-prose text-[15px] text-slate-300">
+        You'll get a chart, the findings that stand out, and the rows behind each one.
+      </p>
 
-      {/* Mode toggle */}
-      <div className="mb-3 inline-flex gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
-        <button type="button" className={tabClass(mode === "file")} onClick={() => { setMode("file"); setError(""); }}>
-          Upload file
-        </button>
-        <button type="button" className={tabClass(mode === "paste")} onClick={() => { setMode("paste"); setError(""); }}>
-          Paste data
-        </button>
-        <button type="button" className={tabClass(mode === "url")} onClick={() => { setMode("url"); setError(""); }}>
-          Google Sheet (link)
-        </button>
+      <div className="mb-4 mt-6 flex gap-6 border-b border-slate-800">
+        {tab("file", "Upload a file")}
+        {tab("paste", "Paste rows")}
+        {tab("url", "Google Sheet")}
       </div>
 
       {mode === "file" ? (
@@ -237,10 +268,10 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && inputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-14 text-center transition-colors ${
             dragging
               ? "border-pulse-500 bg-pulse-500/10"
-              : "border-slate-700 bg-slate-900/40 hover:border-slate-600 hover:bg-slate-900/70"
+              : "border-slate-700 bg-slate-900 hover:border-slate-600 hover:bg-slate-900"
           } ${busy ? "pointer-events-none opacity-60" : ""}`}
         >
           <input
@@ -254,21 +285,17 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             <Spinner label={waking ? WAKING_LABEL : "Uploading & analyzing…"} />
           ) : (
             <>
-              <svg viewBox="0 0 24 24" className="mb-3 h-10 w-10 text-slate-500" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p className="text-sm font-medium text-slate-200">
-                Drag &amp; drop a CSV or Excel file here, or <span className="text-pulse-400">browse</span>
+              <span className="mb-4 text-pulse-400"><Icon name="upload" className="h-9 w-9" /></span>
+              <p className="text-base font-medium text-slate-50">
+                Drop a file here, or <span className="text-pulse-400 underline underline-offset-4">choose one</span>
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Up to {MAX_MB} MB · CSV or Excel (.csv, .xlsx, .xls) · or paste a file with ⌘/Ctrl+V
-              </p>
+              <p className="mt-1.5 text-sm text-slate-400">CSV or Excel, up to {MAX_MB} MB. You can also paste a copied file.</p>
             </>
           )}
         </div>
       ) : mode === "paste" ? (
         /* Paste box */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900/40 p-4">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
           <textarea
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
@@ -276,7 +303,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             spellCheck={false}
             rows={9}
             placeholder={PASTE_PLACEHOLDER}
-            className="w-full resize-y rounded-lg border border-slate-700 bg-slate-950/60 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+            className="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
@@ -286,15 +313,15 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               type="button"
               onClick={handlePaste}
               disabled={!!busy}
-              className="inline-flex items-center gap-2 rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary"
             >
-              {busy === "paste" ? <Spinner label={waking ? WAKING_LABEL : "Analyzing…"} /> : "Analyze pasted data"}
+              {busy === "paste" ? (waking ? WAKING_LABEL : "Analyzing…") : "Open these rows"}
             </button>
           </div>
         </div>
       ) : (
         /* Google Sheet (published CSV link) */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900/40 p-4">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
           <label className="block text-sm font-medium text-slate-200">Published CSV link</label>
           <p className="mt-1 text-xs text-slate-400">
             In Google Sheets: <span className="text-slate-300">File → Share → Publish to web → </span>
@@ -311,15 +338,15 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               disabled={busy === "url"}
               spellCheck={false}
               placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"
-              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
             />
             <button
               type="button"
               onClick={handleUrl}
               disabled={!!busy}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-primary"
             >
-              {busy === "url" ? <Spinner label={waking ? WAKING_LABEL : "Loading sheet…"} /> : "Load sheet"}
+              {busy === "url" ? (waking ? WAKING_LABEL : "Loading sheet…") : "Open sheet"}
             </button>
           </div>
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-700/40 bg-amber-950/30 p-2.5">
@@ -337,7 +364,6 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       {error && (
         <div className="mt-4 rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
           <p>{error}</p>
-          <p className="mt-1 text-xs text-red-200/80">API endpoint: {API_BASE}</p>
           {retryAction && (
             <button
               type="button"
@@ -351,34 +377,28 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         </div>
       )}
 
-      {/* Sample data */}
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <span className="text-xs text-slate-500">First time here?</span>
-        <button
-          type="button"
-          onClick={handleSample}
-          disabled={!!busy}
-          className="inline-flex items-center gap-2 rounded-md bg-pulse-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy === "sample" ? <Spinner label={waking ? WAKING_LABEL : "Loading sample…"} /> : "Try with sample data"}
-        </button>
       </div>
 
-      {/* What it does */}
-      <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Feature
-          title="Auto-detected schema"
-          body="Numbers, dates, and text are inferred from your data — every feature adapts to your columns."
-        />
-        <Feature
-          title="Charts that fit your data"
-          body="Counts for categories, trends over date columns, distributions for numbers — you pick the column."
-        />
-        <Feature
-          title="Private by design"
-          body="Your data is processed in memory and never stored permanently. Old datasets are evicted automatically."
-        />
-      </div>
+      <aside className="space-y-8 lg:pt-1">
+        <Recent disabled={!!busy} onOpen={(d) => { onPrepareDashboard?.(); onLoaded(d); }} />
+        <section>
+          <h2 className="text-base font-semibold text-slate-50">No file handy?</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-400">
+            The sample has six months of sales from a made-up shop, with one odd row to find.
+          </p>
+          <button type="button" onClick={handleSample} disabled={!!busy} className="btn mt-3">
+            {busy === "sample" ? (waking ? WAKING_LABEL : "Opening…") : "Try the sample"}
+          </button>
+        </section>
+        <section>
+          <h2 className="text-base font-semibold text-slate-50">What happens to your file</h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-400">
+            Your rows are held in the server's memory while you work, then dropped. Your account keeps the file's
+            name, column names and row count{" "}
+            <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">(details)</a>.
+          </p>
+        </section>
+      </aside>
     </div>
   );
 }

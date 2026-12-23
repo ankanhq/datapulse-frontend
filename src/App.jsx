@@ -1,25 +1,23 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Layout from "./components/Layout";
 import UploadLanding from "./components/UploadLanding";
 import Spinner from "./components/Spinner";
+import Icon from "./components/icons";
 import { refreshDataset, setAutoRefresh } from "./api";
 
-const loadSummaryPanel = () => import("./components/SummaryPanel");
-const loadAdaptiveChart = () => import("./components/AdaptiveChart");
+const loadOverview = () => import("./components/Overview");
 const loadCompareMode = () => import("./components/CompareMode");
 const loadDataTable = () => import("./components/DataTable");
 const loadEvidenceMode = () => import("./components/EvidenceMode");
 
-const SummaryPanel = lazy(loadSummaryPanel);
-const AdaptiveChart = lazy(loadAdaptiveChart);
+const Overview = lazy(loadOverview);
 const CompareMode = lazy(loadCompareMode);
 const DataTable = lazy(loadDataTable);
 const EvidenceMode = lazy(loadEvidenceMode);
 
 function preloadDashboard() {
-  loadSummaryPanel();
-  loadAdaptiveChart();
+  loadOverview();
   loadCompareMode();
   loadDataTable();
   loadEvidenceMode();
@@ -45,28 +43,50 @@ function timeAgo(epochSeconds) {
   return "just now";
 }
 
-function TabButton({ active, onClick, children }) {
+const VIEWS = [
+  { id: "overview", label: "Overview", icon: "overview" },
+  { id: "evidence", label: "Evidence", icon: "evidence" },
+  { id: "compare", label: "Compare", icon: "compare" },
+  { id: "data", label: "Data", icon: "table" },
+];
+
+/** Side navigation on wide screens, a scrolling tab row on narrow ones. */
+function ViewNav({ view, onChange }) {
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-        active
-          ? "bg-pulse-500 text-white shadow-sm shadow-pulse-500/30"
-          : "text-slate-300 hover:bg-slate-800"
-      }`}
-    >
-      {children}
-    </button>
+    <nav aria-label="Dataset views" className="-mx-4 flex gap-1 overflow-x-auto border-b border-slate-800 px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-20 lg:w-44 lg:shrink-0 lg:flex-col lg:self-start lg:border-0">
+      {VIEWS.map((v) => {
+        const active = v.id === view;
+        return (
+          <button
+            key={v.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
+            onClick={() => onChange(v.id)}
+            className={`flex items-center gap-2.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors lg:rounded-md lg:border-0 lg:py-2 ${
+              active
+                ? "border-pulse-400 text-pulse-300 lg:bg-pulse-500/10"
+                : "border-transparent text-slate-400 hover:text-slate-100 lg:hover:bg-slate-800"
+            }`}
+          >
+            <span className="hidden sm:block"><Icon name={v.icon} className="h-[18px] w-[18px]" /></span>
+            {v.label}
+          </button>
+        );
+      })}
+    </nav>
   );
 }
+
+const SOURCE_LABEL = { sample: "Sample data", url: "Linked sheet", paste: "Pasted", upload: "Uploaded file" };
 
 export default function App({ user = null, onSignOut = null }) {
   // The active dataset: { dataset_id, name, source, row_count, columns } | null.
   const [dataset, setDataset] = useState(null);
-  const [view, setView] = useState("dashboard"); // "dashboard" | "evidence"
+  const [view, setView] = useState("overview"); // one of VIEWS
+  // Views mount on first visit and then stay mounted (hidden), so a table page,
+  // a chart choice or a half-built comparison survives switching away.
+  const [visited, setVisited] = useState(() => new Set(["overview"]));
+  const [focusInsight, setFocusInsight] = useState(null); // card to scroll to in Evidence
 
   // Filters are lifted here so Evidence Mode reacts to the exact same slice the
   // Data Explorer is showing (its TanStack query is keyed on these).
@@ -74,17 +94,25 @@ export default function App({ user = null, onSignOut = null }) {
   // Rows an insight asked us to spotlight in the Data Explorer.
   const [highlight, setHighlight] = useState(null); // { rowIds:number[], label } | null
 
-  const tableRef = useRef(null);
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
   const [savingAuto, setSavingAuto] = useState(false);
 
+  function openView(id) {
+    setVisited((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    setView(id);
+    if (id !== "evidence") setFocusInsight(null);
+    window.scrollTo(0, 0);
+  }
+
   function loadDataset(ds) {
     setDataset(ds);
     setFilters([]);
     setHighlight(null);
-    setView("dashboard");
+    setRefreshError("");
+    setVisited(new Set(["overview"]));
+    openView("overview");
   }
 
   async function handleRefresh() {
@@ -125,11 +153,12 @@ export default function App({ user = null, onSignOut = null }) {
 
   function showEvidenceInTable(rowIds, label) {
     setHighlight({ rowIds, label });
-    setView("dashboard");
-    // let the dashboard paint, then bring the table into view
-    requestAnimationFrame(() => {
-      tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    openView("data");
+  }
+
+  function openInsight(id) {
+    openView("evidence");
+    setFocusInsight(id);
   }
 
   if (!dataset) {
@@ -142,141 +171,87 @@ export default function App({ user = null, onSignOut = null }) {
 
   const filtersParam = filters.length ? JSON.stringify(filters) : undefined;
 
+  const id = dataset.dataset_id;
+  const pane = (name, node) =>
+    visited.has(name) ? <div key={`${name}-${id}`} hidden={view !== name}>{node}</div> : null;
+
   return (
     <Layout user={user} onSignOut={onSignOut}>
-      {/* Active dataset bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-slate-100" title={dataset.source_url || dataset.name}>
+          <h1 className="truncate text-xl font-semibold text-slate-50" title={dataset.source_url || dataset.name}>
             {dataset.name}
-            {dataset.source === "sample" && (
-              <span className="ml-2 rounded bg-pulse-500/15 px-1.5 py-0.5 text-[10px] uppercase text-pulse-400">
-                sample
-              </span>
-            )}
-            {dataset.source === "url" && (
-              <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] uppercase text-emerald-300">
-                linked
-              </span>
-            )}
+          </h1>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {SOURCE_LABEL[dataset.source] && dataset.source !== "sample" ? `${SOURCE_LABEL[dataset.source]}, ` : ""}
+            {dataset.row_count.toLocaleString()} rows, {dataset.columns.length} columns
+            {dataset.source === "url" && dataset.last_refreshed_at
+              ? `, refreshed ${timeAgo(dataset.last_refreshed_at)}`
+              : ""}
           </p>
-          <p className="text-xs text-slate-400">
-            {dataset.row_count.toLocaleString()} rows · {dataset.columns.length} columns
-            {dataset.source === "url" && dataset.last_refreshed_at && (
-              <span className="ml-2">· Last refreshed: {timeAgo(dataset.last_refreshed_at)}</span>
-            )}
-            {refreshError && <span className="ml-2 text-red-400">· {refreshError}</span>}
-          </p>
+          {refreshError && <p role="alert" className="mt-1 text-sm text-red-300">{refreshError}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {dataset.source === "url" && (
-            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-sm text-slate-300">
-              <span className="text-xs text-slate-400">Auto-refresh</span>
-              <select
-                value={dataset.auto_refresh || "off"}
-                onChange={(e) => handleAutoRefreshChange(e.target.value)}
-                disabled={savingAuto}
-                title="Automatically re-pull the latest data on a schedule"
-                className="bg-transparent text-sm font-medium text-slate-100 outline-none disabled:opacity-60"
-              >
-                <option value="off">Off</option>
-                <option value="hourly">Hourly</option>
-                <option value="daily">Daily</option>
-              </select>
-            </label>
+            <>
+              <label className="flex items-center gap-2 text-sm text-slate-400">
+                Auto-refresh
+                <select
+                  value={dataset.auto_refresh || "off"}
+                  onChange={(e) => handleAutoRefreshChange(e.target.value)}
+                  disabled={savingAuto}
+                  className="field"
+                >
+                  <option value="off">Off</option>
+                  <option value="hourly">Hourly</option>
+                  <option value="daily">Daily</option>
+                </select>
+              </label>
+              <button type="button" onClick={handleRefresh} disabled={refreshing} className="btn">
+                <Icon name="refresh" className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                {refreshing ? "Refreshing…" : "Refresh"}
+              </button>
+            </>
           )}
-          {dataset.source === "url" && (
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              title="Re-pull the latest data from the linked source"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <svg viewBox="0 0 24 24" className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 11A8 8 0 006 5.3L4 7m0 0V3m0 4h4m-4 6a8 8 0 0014 4.7l2-1.7m0 0v4m0-4h-4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {refreshing ? "Refreshing…" : "Refresh from source"}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setDataset(null)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            New upload
+          <button type="button" onClick={() => setDataset(null)} className="btn">
+            <Icon name="plus" />
+            Open another file
           </button>
         </div>
       </div>
 
-      {/* View tabs */}
-      <div role="tablist" aria-label="Dataset views" className="mb-6 inline-flex gap-1 rounded-xl border border-slate-800 bg-slate-900/60 p-1">
-        <TabButton active={view === "dashboard"} onClick={() => setView("dashboard")}>
-          Dashboard
-        </TabButton>
-        <TabButton active={view === "evidence"} onClick={() => setView("evidence")}>
-          <span className="inline-flex items-center gap-1.5">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Evidence
-          </span>
-        </TabButton>
-      </div>
-
-      {/* Everything below is keyed by dataset id so state resets cleanly between
-          uploads (page/sort/filter/selected column don't leak across datasets). */}
-      <Suspense fallback={<Spinner label="Loading…" className="mb-6" />}>
-        {/* Dashboard is kept mounted (hidden when inactive) so the table's page,
-            sort and any active evidence highlight survive tab switches. */}
-        <div className={view === "dashboard" ? "" : "hidden"}>
-          <SummaryPanel key={`sum-${dataset.dataset_id}`} datasetId={dataset.dataset_id} />
-
-          <div className="mb-6">
-            <AdaptiveChart
-              key={`chart-${dataset.dataset_id}`}
-              datasetId={dataset.dataset_id}
-              datasetName={dataset.name}
-              columns={dataset.columns}
-            />
-          </div>
-
-          <div className="mb-6">
-            <CompareMode
-              key={`compare-${dataset.dataset_id}`}
-              dataset={dataset}
-              columns={dataset.columns}
-            />
-          </div>
-
-          <div ref={tableRef}>
-            <DataTable
-              key={`table-${dataset.dataset_id}`}
-              datasetId={dataset.dataset_id}
-              columns={dataset.columns}
-              filters={filters}
-              onFiltersChange={setFilters}
-              highlightRowIds={highlight?.rowIds}
-              highlightLabel={highlight?.label}
-              onClearHighlight={() => setHighlight(null)}
-            />
-          </div>
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+        <ViewNav view={view} onChange={openView} />
+        <div className="min-w-0 flex-1">
+          <Suspense fallback={<Spinner label="Loading…" />}>
+            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} />)}
+            {pane(
+              "evidence",
+              <EvidenceMode
+                dataset={dataset}
+                filters={filters}
+                filtersParam={filtersParam}
+                focusInsight={view === "evidence" ? focusInsight : null}
+                onHighlightInTable={showEvidenceInTable}
+              />
+            )}
+            {pane("compare", <CompareMode dataset={dataset} columns={dataset.columns} />)}
+            {pane(
+              "data",
+              <DataTable
+                datasetId={id}
+                datasetName={dataset.name}
+                columns={dataset.columns}
+                filters={filters}
+                onFiltersChange={setFilters}
+                highlightRowIds={highlight?.rowIds}
+                highlightLabel={highlight?.label}
+                onClearHighlight={() => setHighlight(null)}
+              />
+            )}
+          </Suspense>
         </div>
-
-        {view === "evidence" && (
-          <EvidenceMode
-            key={`evidence-${dataset.dataset_id}`}
-            dataset={dataset}
-            columns={dataset.columns}
-            filters={filters}
-            filtersParam={filtersParam}
-            onHighlightInTable={showEvidenceInTable}
-          />
-        )}
-      </Suspense>
+      </div>
     </Layout>
   );
 }

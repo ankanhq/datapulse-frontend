@@ -49,7 +49,7 @@ function toQuery(params = {}) {
   return qs ? `?${qs}` : "";
 }
 
-async function handle(res) {
+async function handle(res, read = (r) => r.json()) {
   if (!res.ok) {
     let detail = res.statusText || "";
     try {
@@ -68,10 +68,10 @@ async function handle(res) {
     // network/"could not reach" error.
     throw new Error(`${detail} (HTTP ${res.status})`);
   }
-  return res.json();
+  return read(res);
 }
 
-async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS, read) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let countedSlow = false;
@@ -86,7 +86,8 @@ async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
     const headers = { ...(options.headers || {}) };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(url, { ...options, headers, signal: controller.signal });
-    return handle(res);
+    // Awaited so the timeout also covers reading the body.
+    return await handle(res, read);
   } catch (e) {
     if (e?.name === "AbortError") {
       throw new Error(
@@ -185,10 +186,25 @@ export const createReport = (report, datasetName) =>
 /** Fetch a previously shared report by token (read-only view). */
 export const fetchReport = (token) => requestJson(`${API_BASE}/reports/${token}`);
 
-// Full URL for the streaming CSV export. Returned as a string (not fetched) so
-// the browser downloads it directly to disk.
-export const exportUrl = (id, params) =>
-  `${API_BASE}/datasets/${id}/export${toQuery(params)}`;
+/** Download the current filtered + sorted view as a CSV file. The endpoint needs
+ *  the access token, so a plain link can't open it: fetch it, then save the blob. */
+export async function downloadExport(id, params, filename = "datapulse_export.csv") {
+  const blob = await requestJson(
+    `${API_BASE}/datasets/${id}/export${toQuery(params)}`, {}, LOAD_TIMEOUT_MS, (res) => res.blob()
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Safari can still be reading the blob right after click().
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The signed-in user's saved datasets, newest first. */
+export const listDatasets = () => requestJson(`${API_BASE}/datasets`).then((r) => r.datasets ?? []);
 
 /** Permanently delete the signed-in user's datasets, reports and account (GDPR).
  *  The backend authenticates the caller and only ever deletes their own data. */
