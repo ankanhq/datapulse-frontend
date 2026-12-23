@@ -4,8 +4,10 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { fetchInsights, fetchRows, createReport } from "../api";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
-import { useCountUp, Sparkline } from "./evidenceVisuals";
-import { KeyTakeaways, splitTakeaway } from "./keyTakeaways";
+import { fmtDate } from "../lib/format";
+import Icon from "./icons";
+import { InsightVisual, prefersReducedMotion } from "./evidenceVisuals";
+import { cleanTitle, groupInsights, splitTakeaway } from "./keyTakeaways";
 
 // Evidence Mode — a trustworthy, evidence-backed data story. Every card here is
 // rendered straight from numbers the backend computed (insights.py); nothing is
@@ -51,33 +53,22 @@ function trustTone(t) {
   return "bg-rose-500/15 text-rose-300 border-rose-500/30";
 }
 
-// Vivid meter fill — same tiers as trustTone, but a solid gradient like the
-// login preview's, so the trust bar reads as a filled bar rather than a tint.
-function trustFill(t) {
-  if (t >= 70) return "bg-gradient-to-r from-emerald-500/70 to-emerald-400";
-  if (t >= 40) return "bg-gradient-to-r from-amber-500/70 to-amber-400";
-  return "bg-gradient-to-r from-rose-500/70 to-rose-400";
-}
-
 function Badge({ children, className = "" }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium ${className}`}>
       {children}
     </span>
   );
 }
 
-// `displayPct` lets a caller animate the number while the tone/label stay fixed
-// to the true value (so the badge colour doesn't flicker across tiers mid-count).
-function ConfidenceBadge({ value, displayPct }) {
+function ConfidenceBadge({ value }) {
   const t = confidenceTone(value);
-  const pct = displayPct ?? Math.round(value * 100);
   return (
     <Badge className={t.cls} aria-label={`${t.label}, ${Math.round(value * 100)} percent`}>
       <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
         <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {t.label} · {pct}%
+      {t.label}, {Math.round(value * 100)}%
     </Badge>
   );
 }
@@ -135,7 +126,7 @@ function ScoreInfo() {
         onClick={() => setOpen((v) => !v)}
         aria-label="How to read the confidence and trust scores"
         aria-expanded={open}
-        className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-700"
+        className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
       >
         <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
           <circle cx="12" cy="12" r="9" />
@@ -149,7 +140,7 @@ function ScoreInfo() {
           <span className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <span
             role="dialog"
-            className="absolute left-0 z-30 mt-2 block w-72 rounded-xl border border-slate-700 bg-slate-900 p-3 text-left shadow-xl shadow-black/40"
+            className="absolute left-0 z-30 mt-2 block w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 text-left shadow-xl shadow-black/40"
           >
             <span className="block text-xs font-semibold text-emerald-300">Confidence (0–100%)</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">
@@ -161,7 +152,7 @@ function ScoreInfo() {
               How much to rely on the number overall. It blends sample size, how complete
               the columns are, and how consistent the values are.
             </span>
-            <span className="mt-2 block text-[11px] leading-relaxed text-slate-500">
+            <span className="mt-2 block text-xs leading-relaxed text-slate-500">
               Green = high · amber = medium · grey/red = low — treat low scores as directional,
               not conclusive.
             </span>
@@ -176,7 +167,7 @@ function ScoreInfo() {
 function MetricValue({ value }) {
   if (value !== null && typeof value === "object") {
     return (
-      <pre className="mt-1 max-h-40 overflow-auto rounded bg-slate-950/60 p-2 text-[11px] leading-relaxed text-slate-300">
+      <pre className="mt-1 max-h-40 overflow-auto rounded bg-slate-900 p-2 text-xs leading-relaxed text-slate-300">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
@@ -184,132 +175,56 @@ function MetricValue({ value }) {
   return <span className="text-slate-100">{fmt(value)}</span>;
 }
 
-// Pick a numeric series to draw: an explicit `spark`, else the first array of
-// >=3 finite numbers among the supporting metrics. Null means "no chart".
-function sparkPoints(insight) {
-  const ok = (a) =>
-    Array.isArray(a) && a.length >= 3 && a.every((n) => typeof n === "number" && Number.isFinite(n));
-  if (ok(insight.spark)) return insight.spark;
-  for (const v of Object.values(insight.supporting_metrics || {})) {
-    if (ok(v)) return v;
-  }
-  return null;
-}
-
-function InsightCard({ insight, index = 0, onShowEvidence }) {
+function InsightCard({ insight, onShowEvidence }) {
+  const metrics = insight.supporting_metrics || {};
   const limitation = insight.is_limitation;
-  // Hooks run every render regardless of card type; the values are only shown
-  // for real (non-limitation) cards. useCountUp settles to the final number
-  // instantly under prefers-reduced-motion.
-  const trustAnim = useCountUp(insight.trust_score ?? 0, insight.id, 1400);
-  const confPct = Math.round(useCountUp((insight.confidence ?? 0) * 100, insight.id));
-  const points = limitation ? null : sparkPoints(insight);
-  const takeaway = limitation ? null : splitTakeaway(insight.explanation);
-  const allClear = !limitation && !!insight.supporting_metrics?.all_clear;
-  // The trailing "(slope … R²…)" clause is hidden by default behind a per-card
-  // "Show the math" toggle so the plain takeaway leads uncluttered.
+  const { main, aside } = limitation ? { main: insight.explanation } : splitTakeaway(insight.explanation);
+  const hasProof = !limitation && (insight.evidence_rows?.length > 0 || Object.keys(metrics).length > 0);
+  // The trailing "(slope … R²…)" clause stays behind "Show the math".
   const [showMath, setShowMath] = useState(false);
   return (
-    <article
-      id={`insight-${insight.id}`}
-      style={{ animationDelay: `${index * 60}ms` }}
-      className={`group animate-card-in scroll-mt-24 rounded-2xl border p-4 backdrop-blur transition duration-200 hover:-translate-y-0.5 sm:p-5 ${
-        limitation
-          ? "border-slate-800 bg-slate-900/40"
-          : "border-slate-700/70 bg-slate-900/60 shadow-lg shadow-black/20 hover:border-pulse-500/40"
-      }`}
-    >
-      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-        <h4 className="text-base font-semibold text-slate-50">{insight.title}</h4>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {limitation ? (
-            <Badge className="border-slate-600/40 bg-slate-700/30 text-slate-300">Limitation</Badge>
-          ) : (
-            <>
-              {insight.supporting_metrics?.rare_but_real ? (
-                <RareButRealBadge />
-              ) : insight.supporting_metrics?.all_clear ? (
-                <AllClearBadge />
-              ) : (
-                <ConfidenceBadge value={insight.confidence} displayPct={confPct} />
-              )}
-              <TrustBadge value={insight.trust_score} neutral={!!insight.supporting_metrics?.all_clear} />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Plain-language takeaway leads the card. Limitation cards keep the muted
-          paragraph (no band); every real card opens with the "What this means" hero. */}
-      {limitation ? (
-        <p className="text-sm leading-6 text-slate-300">{insight.explanation}</p>
-      ) : (
-        <div className="mt-1 rounded-md border-l-2 border-pulse-500/60 bg-pulse-500/5 px-3 py-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-pulse-300">What this means</p>
-          <p className="mt-1 text-[15px] font-medium leading-relaxed text-slate-50">{takeaway.main}</p>
-          {takeaway.aside && (
-            <div className="mt-1">
-              <button
-                type="button"
-                onClick={() => setShowMath((v) => !v)}
-                aria-expanded={showMath}
-                className="text-xs text-slate-500 transition hover:text-pulse-300 focus:outline-none focus:text-pulse-300"
-              >
-                {showMath ? "Hide the math" : "Show the math"}
-              </button>
-              {showMath && <p className="mt-1 text-xs text-slate-500">{takeaway.aside}</p>}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* The preview's visual language, on the real numbers: an animated curve
-          when a series exists, then a trust meter that fills as it counts up. */}
-      {points && <Sparkline points={points} runKey={insight.id} />}
-
-      {!limitation && (
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="uppercase tracking-wide text-slate-500">Trust score</span>
-            <span className="font-semibold tabular-nums text-slate-300">
-              {Math.round(trustAnim)}/100
-            </span>
-          </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-800">
-            <div
-              className={`h-full rounded-full ${allClear ? "bg-gradient-to-r from-slate-500/70 to-slate-400" : trustFill(insight.trust_score)}`}
-              style={{ width: `${trustAnim}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {insight.why_it_matters && (
-        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/40 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-pulse-300">Why this matters</p>
-          <p className="mt-1 text-sm leading-6 text-slate-300">{insight.why_it_matters}</p>
-        </div>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
-          {insight.what_to_check_next && (
-            <>
-              <span className="font-medium text-slate-400">Next:</span> {insight.what_to_check_next}
-            </>
-          )}
-        </p>
-        {!limitation && (insight.evidence_rows?.length > 0 || Object.keys(insight.supporting_metrics || {}).length > 0) && (
+    <article id={`insight-${insight.id}`} className="panel flex scroll-mt-32 flex-col p-4 sm:p-5">
+      <h4 className="font-display text-[17px] font-semibold leading-snug text-slate-50">{cleanTitle(insight.title)}</h4>
+      <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-slate-200">{main}</p>
+      {aside && (
+        <div className="mt-1 text-sm">
           <button
             type="button"
-            onClick={() => onShowEvidence(insight)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:border-pulse-500/50 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-pulse-500"
-            aria-label={`Show the evidence behind: ${insight.title}`}
+            onClick={() => setShowMath((v) => !v)}
+            aria-expanded={showMath}
+            className="text-slate-400 underline decoration-slate-700 underline-offset-2 hover:text-slate-100"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+            {showMath ? "Hide the math" : "Show the math"}
+          </button>
+          {showMath && <p className="mt-1 text-slate-400">{aside}</p>}
+        </div>
+      )}
+
+      {!limitation && <InsightVisual metrics={metrics} />}
+
+      {(insight.why_it_matters || insight.what_to_check_next) && (
+        <div className="mt-4 max-w-prose space-y-1.5 text-sm leading-relaxed text-slate-400">
+          {insight.why_it_matters && <p>{insight.why_it_matters}</p>}
+          {insight.what_to_check_next && (
+            <p><span className="font-medium text-slate-200">Check next:</span> {insight.what_to_check_next}</p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+        <div className="flex flex-wrap gap-1.5">
+          {limitation ? (
+            <Badge className="border-slate-700 text-slate-300">Not enough data</Badge>
+          ) : (
+            <>
+              {metrics.rare_but_real ? <RareButRealBadge /> : metrics.all_clear ? <AllClearBadge /> : <ConfidenceBadge value={insight.confidence} />}
+              <TrustBadge value={insight.trust_score} neutral={!!metrics.all_clear} />
+            </>
+          )}
+        </div>
+        {hasProof && (
+          <button type="button" onClick={() => onShowEvidence(insight)} className="btn" aria-label={`Show the evidence behind: ${cleanTitle(insight.title)}`}>
+            <Icon name="evidence" />
             Show evidence
           </button>
         )}
@@ -317,6 +232,9 @@ function InsightCard({ insight, index = 0, onShowEvidence }) {
     </article>
   );
 }
+
+// Bookkeeping the backend sends alongside the numbers; it means nothing to a reader.
+const INTERNAL = new Set(["rank", "source_insight", "rare_but_real", "all_clear"]);
 
 function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlightInTable }) {
   const rowIds = insight?.evidence_rows ?? [];
@@ -356,7 +274,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -366,15 +284,14 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
         role="dialog"
         aria-modal="true"
         aria-label={`Evidence for ${insight.title}`}
-        className="animate-slide-in relative flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-950/95 shadow-2xl focus:outline-none"
+        className="animate-slide-in relative flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900 shadow-2xl focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 p-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-pulse-300">Proof</p>
-            <h3 className="mt-1 text-lg font-semibold text-slate-50">{insight.title}</h3>
+            <h3 className="text-lg font-semibold text-slate-50">{cleanTitle(insight.title)}</h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <ConfidenceBadge value={insight.confidence} />
-              <TrustBadge value={insight.trust_score} />
+              {metrics.rare_but_real ? <RareButRealBadge /> : metrics.all_clear ? <AllClearBadge /> : <ConfidenceBadge value={insight.confidence} />}
+              <TrustBadge value={insight.trust_score} neutral={!!metrics.all_clear} />
             </div>
           </div>
           <button
@@ -390,42 +307,24 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-4">
-          {/* The calculation / numbers behind the claim */}
-          <section>
-            <h4 className="mb-2 text-sm font-semibold text-slate-200">The calculation</h4>
-            <dl className="grid gap-2 sm:grid-cols-2">
-              {Object.entries(metrics).map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5">
-                  <dt className="text-[11px] uppercase tracking-wide text-slate-500">{k.replace(/_/g, " ")}</dt>
-                  <dd className="mt-0.5 break-words text-sm"><MetricValue value={v} /></dd>
-                </div>
-              ))}
-            </dl>
-            {insight.evidence_columns?.length > 0 && (
-              <p className="mt-2 text-xs text-slate-500">
-                Columns involved: {insight.evidence_columns.join(", ")}
-              </p>
-            )}
-          </section>
-
           {/* The exact supporting rows */}
           <section>
-            {/* Sticks to the top of the scroll area so "Highlight in data table"
+            {/* Sticks to the top of the scroll area so "Find in the table"
                 stays tappable while reading a long list of rows. The negative
                 inset/offset cancel the scroll container's p-4 so the opaque
                 backing spans the full width and pins flush against the drawer
                 header — otherwise rows scroll through the padding gap above it. */}
-            <div className="sticky -top-4 z-10 -mx-4 mb-2 flex items-center justify-between gap-2 bg-slate-950/95 px-4 py-2 backdrop-blur">
+            <div className="sticky -top-4 z-20 -mx-4 mb-2 flex items-center justify-between gap-2 bg-slate-900 px-4 py-2">
               <h4 className="text-sm font-semibold text-slate-200">
-                Supporting rows{rowIds.length ? ` (${rowIds.length})` : ""}
+                Rows that prove it{rowIds.length ? ` (${rowIds.length})` : ""}
               </h4>
               {rowIds.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => onHighlightInTable(rowIds, insight.title)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-pulse-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-pulse-600 focus:outline-none focus:ring-2 focus:ring-pulse-500"
+                  onClick={() => onHighlightInTable(rowIds, cleanTitle(insight.title))}
+                  className="btn"
                 >
-                  Highlight in data table
+                  Find in the table
                 </button>
               )}
             </div>
@@ -454,20 +353,20 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
                  Sticky sits on the th cells (not thead) for Safari, and the
                  background must be opaque or rows show through it. */
               <div className="max-h-[55vh] overflow-auto rounded-lg border border-slate-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="uppercase tracking-wide text-slate-400">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="text-slate-300">
                     <tr>
                       {cols.map((c) => (
-                        <th key={c.name} className="sticky top-0 z-10 bg-slate-800 px-2.5 py-2 font-medium">{c.name}</th>
+                        <th key={c.name} className="sticky top-0 z-10 whitespace-nowrap bg-slate-950 px-2.5 py-2 font-medium">{c.name}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => (
-                      <tr key={row.__rowid} className="border-t border-slate-800 odd:bg-slate-900/40">
+                      <tr key={row.__rowid} className="border-t border-slate-900 bg-marker text-marker-ink">
                         {cols.map((c) => (
-                          <td key={c.name} className="whitespace-nowrap px-2.5 py-1.5 text-slate-200">
-                            {fmt(row[c.name])}
+                          <td key={c.name} className="whitespace-nowrap px-2.5 py-1.5">
+                            {c.type === "date" ? fmtDate(row[c.name]) : fmt(row[c.name])}
                           </td>
                         ))}
                       </tr>
@@ -477,6 +376,24 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
               </div>
             )}
           </section>
+
+          {/* The calculation / numbers behind the claim */}
+          <section>
+            <h4 className="mb-2 text-sm font-semibold text-slate-200">The numbers</h4>
+            <dl className="grid gap-2 sm:grid-cols-2">
+              {Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)).map(([k, v]) => (
+                <div key={k} className="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+                  <dt className="text-xs text-slate-500">{k.replace(/_/g, " ")}</dt>
+                  <dd className="mt-0.5 break-words text-sm"><MetricValue value={v} /></dd>
+                </div>
+              ))}
+            </dl>
+            {insight.evidence_columns?.length > 0 && (
+              <p className="mt-2 text-xs text-slate-500">
+                Columns involved: {insight.evidence_columns.join(", ")}
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </div>,
@@ -484,7 +401,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
   );
 }
 
-export default function EvidenceMode({ dataset, columns, filters = [], filtersParam, onHighlightInTable }) {
+export default function EvidenceMode({ dataset, filters = [], filtersParam, focusInsight = null, onHighlightInTable }) {
   const [mode, setMode] = useState("founder");
   const [drawerInsight, setDrawerInsight] = useState(null);
   const [shareBusy, setShareBusy] = useState(false);
@@ -500,13 +417,15 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
     retry: 1,
   });
 
-  const byCategory = useMemo(() => {
-    const map = {};
-    for (const ins of data?.insights ?? []) {
-      (map[ins.category] ||= []).push(ins);
-    }
-    return map;
-  }, [data]);
+  const byCategory = useMemo(() => groupInsights(data?.insights), [data]);
+
+  // Opened from Overview: bring that finding into view once its card exists.
+  useEffect(() => {
+    if (!focusInsight || !data) return;
+    document
+      .getElementById(`insight-${focusInsight}`)
+      ?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  }, [focusInsight, data]);
 
   const execCard = (byCategory.executive_summary || [])[0];
 
@@ -540,7 +459,7 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
       const res = await createReport(data, dataset.name);
       setShareUrl(`${window.location.origin}${res.url}`);
     } catch (e) {
-      setShareError(e?.message || "Could not generate a shareable report.");
+      setShareError(e?.message || "The report wasn't saved. Try again.");
     } finally {
       setShareBusy(false);
     }
@@ -557,61 +476,42 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
   }
 
   return (
-    <section className="animate-fade-in space-y-6">
-      {/* Header + audience selector */}
-      <div className="rounded-2xl border border-slate-700/70 bg-slate-900/60 p-4 backdrop-blur sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-pulse-300">Evidence Mode</p>
-            <h2 className="mt-1 text-lg font-semibold text-slate-50 sm:text-xl">
-              The story behind your data — with the proof attached
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-400">
-              Every insight below is computed from your rows. Open “Show evidence” on any card to
-              see the exact numbers and rows that back it.
-              {isFetching && <span className="ml-2 text-slate-500">Refreshing…</span>}
+    <section className="space-y-8">
+      <div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 max-w-2xl">
+            <h2 className="text-lg font-semibold text-slate-50">Findings, with the rows that prove them</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Everything here is calculated from your file. No AI guesses.
+              {isFetching && !isLoading && <span className="ml-2">Updating…</span>}
             </p>
             <div className="mt-2">
               <ScoreInfo />
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <div>
-              <label htmlFor="audience-mode" className="block text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                Explain like I'm a:
-              </label>
-              <select
-                id="audience-mode"
-                value={mode}
-                onChange={(e) => setMode(e.target.value)}
-                className="mt-1 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-100 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-              >
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-slate-400">
+              Explain for a
+              <select value={mode} onChange={(e) => setMode(e.target.value)} className="field">
                 {MODES.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
+                  <option key={m.id} value={m.id}>{m.label.toLowerCase()}</option>
                 ))}
               </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleGenerateReport}
-              disabled={shareBusy || !data}
-              className="inline-flex items-center gap-1.5 rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-pulse-500"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v14" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {shareBusy ? "Generating…" : "Generate report"}
+            </label>
+            <button type="button" onClick={handleGenerateReport} disabled={shareBusy || !data} className="btn-primary">
+              <Icon name="file" />
+              {shareBusy ? "Saving…" : "Save report"}
             </button>
           </div>
         </div>
 
         {(shareUrl || shareError) && (
-          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3">
             {shareError ? (
               <p className="text-sm text-red-400">{shareError}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs uppercase tracking-wide text-slate-500">Shareable link</span>
+                <span className="text-sm font-medium text-slate-200">Report saved</span>
                 <a
                   href={shareUrl}
                   target="_blank"
@@ -627,8 +527,8 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>
-                <p className="w-full text-[11px] text-slate-500">
-                  Read-only snapshot of this story. Links are best-effort on the free tier and may expire on server restart.
+                <p className="w-full text-xs text-slate-400">
+                  A read-only copy of these findings. It opens only when you're signed in to this account.
                 </p>
               </div>
             )}
@@ -637,7 +537,7 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
 
         {filters.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-            <span className="uppercase tracking-wide text-slate-500">Filtered:</span>
+            <span className="text-slate-500">Filtered:</span>
             {filters.map((f, i) => (
               <span key={i} className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5">
                 {f.col} {f.op} {String(f.value)}
@@ -648,7 +548,7 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
       </div>
 
       {isError ? (
-        <div className="rounded-xl border border-red-900 bg-red-950/40 p-4">
+        <div className="rounded-lg border border-red-900 bg-red-950/40 p-4">
           <p className="text-sm font-medium text-red-200">Couldn’t compute insights</p>
           <p className="mt-1 text-sm text-red-300">{error.message}</p>
           <p className="mt-1 text-xs text-red-300/70">
@@ -664,7 +564,7 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
           </button>
         </div>
       ) : isLoading ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8">
+        <div className="rounded-lg border border-slate-800 bg-slate-900 p-8">
           <Spinner
             label={
               waking
@@ -677,20 +577,10 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
         <>
           {data.summary && <SummaryStrip summary={data.summary} quality={data.data_quality} />}
 
-          {execCard && (
-            <div className="rounded-2xl border border-pulse-500/30 bg-gradient-to-br from-slate-900/80 to-slate-900/40 p-4 backdrop-blur sm:p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-pulse-300">Executive summary</p>
-              <p className="mt-2 text-sm leading-6 text-slate-200">{execCard.explanation}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{execCard.why_it_matters}</p>
-            </div>
-          )}
-
-          {/* Plain-language digest of the headline findings; each item jumps to its
-              card. Hidden automatically when there's nothing strong to surface. */}
-          <KeyTakeaways report={data} />
+          {execCard && <p className="max-w-prose text-[15px] leading-relaxed text-slate-300">{execCard.explanation}</p>}
 
           {meaningfulCount === 0 && (
-            <div className="rounded-2xl border border-amber-700/40 bg-amber-950/30 p-4 sm:p-5">
+            <div className="rounded-lg border border-amber-700/40 bg-amber-950/30 p-4 sm:p-5">
               <p className="text-sm font-medium text-amber-100">
                 No high-confidence insights for this slice
               </p>
@@ -713,11 +603,10 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
                   <p className="text-xs text-slate-500">{section.blurb}</p>
                 </div>
                 <div className="grid gap-4 lg:grid-cols-2">
-                  {items.map((insight, index) => (
+                  {items.map((insight) => (
                     <InsightCard
                       key={insight.id}
                       insight={insight}
-                      index={index}
                       onShowEvidence={setDrawerInsight}
                     />
                   ))}
@@ -727,12 +616,12 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
           })}
 
           {data.follow_up_questions?.length > 0 && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 sm:p-5">
+            <div className="rounded-lg border border-slate-800 bg-slate-900 p-4 sm:p-5">
               <h3 className="text-base font-semibold text-slate-100">Questions worth asking next</h3>
               <ul className="mt-3 space-y-2">
                 {data.follow_up_questions.map((q, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                    <span className="mt-0.5 text-pulse-400">→</span>
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pulse-400" />
                     <span>{q}</span>
                   </li>
                 ))}
@@ -755,17 +644,13 @@ export default function EvidenceMode({ dataset, columns, filters = [], filtersPa
   );
 }
 
-function QualityChip({ label, value, tone = "default" }) {
-  const cls =
-    tone === "bad"
-      ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-      : tone === "good"
-        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-        : "border-slate-700 bg-slate-800/60 text-slate-200";
+function Fact({ label, value, warn = false }) {
   return (
-    <div className={`rounded-lg border px-3 py-2 ${cls}`}>
-      <p className="text-[11px] uppercase tracking-wide opacity-70">{label}</p>
-      <p className="mt-0.5 text-sm font-semibold">{value}</p>
+    <div className="min-w-0 px-4 py-3">
+      <dt className="text-sm text-slate-400">{label}</dt>
+      <dd className={`mt-0.5 truncate font-display text-lg font-semibold ${warn ? "text-amber-300" : "text-slate-50"}`} title={String(value)}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -775,24 +660,18 @@ function SummaryStrip({ summary, quality }) {
   const worstMissing = Object.entries(quality?.missing_by_column || {})
     .map(([col, m]) => ({ col, pct: m.missing_pct }))
     .sort((a, b) => b.pct - a.pct)[0];
+  const dup = quality?.duplicate_rows ?? 0;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      <QualityChip label="Rows" value={summary.rows.toLocaleString()} />
-      <QualityChip label="Columns" value={summary.columns} />
-      <QualityChip
-        label="Date span"
-        value={dr ? `${dr.span_days ?? "—"} days` : "No date column"}
+    <dl className="panel grid grid-cols-2 sm:grid-cols-5 sm:divide-x sm:divide-slate-800">
+      <Fact label="Rows" value={summary.rows.toLocaleString()} />
+      <Fact label="Columns" value={summary.columns} />
+      <Fact label="Time span" value={dr?.span_days != null ? `${dr.span_days} days` : "No dates"} />
+      <Fact label="Duplicate rows" value={dup ? dup.toLocaleString() : "None"} warn={dup > 0} />
+      <Fact
+        label="Blank values"
+        value={worstMissing?.pct > 0 ? `${worstMissing.pct}% of ${worstMissing.col}` : "None"}
+        warn={worstMissing?.pct >= 20}
       />
-      <QualityChip
-        label="Duplicate rows"
-        value={quality?.duplicate_rows ?? 0}
-        tone={quality?.duplicate_rows > 0 ? "bad" : "good"}
-      />
-      <QualityChip
-        label="Most missing"
-        value={worstMissing ? `${worstMissing.col} · ${worstMissing.pct}%` : "—"}
-        tone={worstMissing && worstMissing.pct >= 20 ? "bad" : "default"}
-      />
-    </div>
+    </dl>
   );
 }

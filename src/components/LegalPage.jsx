@@ -1,6 +1,8 @@
 // Standalone, public legal pages (Privacy Policy + Terms of Service). Rendered
 // outside the AuthGate so signed-out visitors can read them, and self-contained
-// (no API/auth needed). Styled to match the app's dark theme.
+// (no API/auth needed).
+
+import { Logo } from "./icons";
 
 const UPDATED = "July 3, 2026";
 const CONTACT = "datapulse.support@gmail.com";
@@ -8,18 +10,13 @@ const CONTACT = "datapulse.support@gmail.com";
 function Shell({ title, children }) {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-900">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-4 sm:px-6">
-          <a href="/" className="flex items-center gap-2 text-slate-100 transition hover:text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pulse-500/20 text-pulse-400">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 12h4l2 6 4-12 2 6h4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="font-semibold tracking-tight">DataPulse</span>
+          <a href="/" className="flex items-center gap-2 text-slate-100 transition hover:text-slate-50">
+            <Logo />
           </a>
           <a href="/" className="ml-auto text-sm text-slate-400 transition hover:text-slate-200">
-            ← Back to app
+            Back to the app
           </a>
         </div>
       </header>

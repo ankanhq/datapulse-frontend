@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { fetchQuery, fetchRows, exportUrl } from "../api";
+import { downloadExport, fetchQuery, fetchRows } from "../api";
+import { fmtDate } from "../lib/format";
+import Icon from "./icons";
 import Spinner from "./Spinner";
 
 const PAGE_SIZE = 50;
@@ -24,13 +26,23 @@ const OPS = {
     { op: "neq", label: "≠" },
   ],
 };
-const OP_LABEL = Object.fromEntries(
-  Object.values(OPS).flat().map((o) => [o.op, o.label])
-);
+// Looked up per column type: "gte" reads as a sign for numbers but "on/after" for dates.
+const opLabel = (type, op) => OPS[type]?.find((o) => o.op === op)?.label ?? op;
 
-const inputClass =
-  "rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-100 " +
-  "placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500";
+const inputClass = "field";
+
+function Cell({ value, type }) {
+  if (value === null || value === undefined) return <span className="text-slate-500">–</span>;
+  if (typeof value === "number") return value.toLocaleString();
+  // Keep the time when the value has one; plain dates read better formatted.
+  if (type === "date") {
+    const time = /[T ](\d{2}:\d{2})/.exec(String(value))?.[1];
+    return time && time !== "00:00" ? `${fmtDate(value)}, ${time}` : fmtDate(value);
+  }
+  return String(value);
+}
+
+const align = (type) => (type === "number" ? "text-right" : "text-left");
 
 function inputTypeFor(type) {
   if (type === "number") return "number";
@@ -40,6 +52,7 @@ function inputTypeFor(type) {
 
 export default function DataTable({
   datasetId,
+  datasetName,
   columns,
   filters = [],
   onFiltersChange,
@@ -122,156 +135,86 @@ export default function DataTable({
     setPage(1);
   }
 
-  function handleExport() {
-    const url = exportUrl(datasetId, {
-      sort_by: sortBy,
-      sort_order: sortOrder,
-      filters: filters.length ? JSON.stringify(filters) : undefined,
-    });
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "datapulse_export.csv";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError("");
+    try {
+      const base = (datasetName || "datapulse").replace(/\.[a-z]+$/i, "").replace(/[^\w-]+/g, "_");
+      await downloadExport(
+        datasetId,
+        { sort_by: sortBy, sort_order: sortOrder, filters: filtersJson },
+        `${base}_export.csv`
+      );
+    } catch (e) {
+      setExportError(`The export didn't finish: ${e.message}`);
+    } finally {
+      setExporting(false);
+    }
   }
 
-  function sortIndicator(col) {
-    if (sortBy !== col) return " ↕";
-    return sortOrder === "asc" ? " ↑" : " ↓";
-  }
+  const headCell = (col, extra = "") => (
+    <th
+      key={col.name}
+      scope="col"
+      aria-sort={sortBy === col.name ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
+      className={`sticky top-0 z-10 border-b border-slate-700 bg-slate-950 p-0 font-medium ${extra}`}
+    >
+      <button
+        type="button"
+        onClick={() => toggleSort(col.name)}
+        title={`Sort by ${col.name}`}
+        className={`flex w-full items-center gap-1.5 whitespace-nowrap px-3 py-2 text-slate-300 hover:text-slate-50 ${
+          col.type === "number" ? "justify-end" : ""
+        }`}
+      >
+        {col.name}
+        <span className={sortBy === col.name ? "text-pulse-400" : "text-slate-500"}>
+          <Icon name={sortBy !== col.name ? "sort" : sortOrder === "asc" ? "up" : "down"} className="h-3.5 w-3.5" />
+        </span>
+      </button>
+    </th>
+  );
 
   return (
-    <section className="animate-fade-in rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-base font-semibold sm:text-lg">Data Explorer</h2>
-          {isFetching && <Spinner label="Updating…" />}
-        </div>
-        <button
-          type="button"
-          onClick={handleExport}
-          disabled={totalCount === 0}
-          title="Download the current filtered & sorted view as CSV"
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Export CSV
-        </button>
-      </div>
-
-      {/* Filter builder */}
-      <form onSubmit={addFilter} className="mb-3 flex flex-wrap items-center gap-2">
-        <select className={inputClass} value={draftCol} onChange={(e) => pickDraftCol(e.target.value)}>
-          {columns.map((c) => (
-            <option key={c.name} value={c.name}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select className={inputClass} value={draftOp} onChange={(e) => setDraftOp(e.target.value)}>
-          {OPS[draftColType].map((o) => (
-            <option key={o.op} value={o.op}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <input
-          className={inputClass}
-          type={inputTypeFor(draftColType)}
-          step={draftColType === "number" ? "any" : undefined}
-          placeholder="value"
-          value={draftVal}
-          onChange={(e) => setDraftVal(e.target.value)}
-        />
-        <button
-          type="submit"
-          className="rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pulse-600"
-        >
-          Add filter
-        </button>
-      </form>
-
-      {/* Active filters */}
-      {filters.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {filters.map((f, i) => (
-            <span
-              key={i}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200"
-            >
-              <span className="font-medium">{f.col}</span>
-              <span className="text-slate-400">{OP_LABEL[f.op] || f.op}</span>
-              <span>{String(f.value)}</span>
-              <button
-                type="button"
-                onClick={() => removeFilter(i)}
-                className="ml-0.5 text-slate-500 hover:text-red-400"
-                aria-label="Remove filter"
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setFilters([]);
-              setPage(1);
-            }}
-            className="text-xs text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
-          >
-            Clear all
-          </button>
-        </div>
-      )}
-
-      {/* Evidence spotlight — the exact rows behind an insight, pinned + always
-          visible even if they'd fall on another page. */}
+    <section className="space-y-4">
       {highlightIds.length > 0 && (
-        <div className="animate-fade-in mb-4 rounded-lg border border-pulse-500/40 bg-pulse-500/10 p-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-pulse-100">
-              <span className="mr-2 rounded bg-pulse-500/30 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-pulse-100">
-                Evidence
-              </span>
-              {highlightIds.length} row{highlightIds.length === 1 ? "" : "s"} behind
-              {highlightLabel ? ` “${highlightLabel}”` : " the selected insight"}
+        <div className="panel animate-fade-in overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <p className="text-sm text-slate-200">
+              <span className="rounded-sm bg-marker px-1 font-medium text-marker-ink">
+                {highlightIds.length} row{highlightIds.length === 1 ? "" : "s"}
+              </span>{" "}
+              behind {highlightLabel ? `“${highlightLabel}”` : "the finding you picked"}
             </p>
-            <button
-              type="button"
-              onClick={() => onClearHighlight?.()}
-              className="text-xs text-pulse-200 underline-offset-2 hover:text-white hover:underline"
-            >
+            <button type="button" onClick={() => onClearHighlight?.()} className="btn">
               Clear highlight
             </button>
           </div>
-          <div className="overflow-x-auto rounded-md border border-pulse-500/20">
+          <div className="max-h-72 overflow-auto border-t border-slate-800">
             {evidenceQuery.isLoading ? (
-              <div className="p-3"><Spinner label="Loading evidence rows…" /></div>
+              <Spinner label="Loading rows…" className="p-4" />
+            ) : evidenceQuery.isError ? (
+              <p className="p-4 text-sm text-red-300">These rows didn't load: {evidenceQuery.error.message}</p>
             ) : (
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-800/70 text-xs uppercase tracking-wide text-slate-400">
+              <table className="w-full text-sm">
+                <thead>
                   <tr>
                     {columns.map((col) => (
-                      <th key={col.name} className="px-3 py-2 font-medium">{col.name}</th>
+                      <th key={col.name} scope="col" className={`sticky top-0 whitespace-nowrap bg-slate-950 px-3 py-2 font-medium text-slate-300 ${align(col.type)}`}>
+                        {col.name}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {evidenceRows.map((row) => (
-                    <tr key={row.__rowid} className="border-t border-pulse-500/20 bg-pulse-500/5">
+                    <tr key={row.__rowid} className="border-t border-slate-900 bg-marker text-marker-ink">
                       {columns.map((col) => (
-                        <td key={col.name} className="whitespace-nowrap px-3 py-1.5 text-slate-100">
-                          {row[col.name] === null || row[col.name] === undefined ? (
-                            <span className="text-slate-600">—</span>
-                          ) : typeof row[col.name] === "number" ? (
-                            row[col.name].toLocaleString()
-                          ) : (
-                            String(row[col.name])
-                          )}
+                        <td key={col.name} className={`whitespace-nowrap px-3 py-1.5 ${align(col.type)}`}>
+                          <Cell value={row[col.name]} type={col.type} />
                         </td>
                       ))}
                     </tr>
@@ -283,89 +226,125 @@ export default function DataTable({
         </div>
       )}
 
-      {/* Table */}
-      <div className="relative overflow-x-auto rounded-lg border border-slate-800">
-        {isError ? (
-          <p className="p-6 text-sm text-red-400">Error: {error.message}</p>
-        ) : isLoading ? (
-          <div className="p-6">
-            <Spinner label="Loading rows…" />
-          </div>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-800/80 text-xs uppercase tracking-wide text-slate-400">
-              <tr>
-                {columns.map((col) => (
-                  <th
-                    key={col.name}
-                    onClick={() => toggleSort(col.name)}
-                    className="cursor-pointer select-none px-4 py-2.5 font-medium hover:text-slate-200"
-                    title="Click to sort"
-                  >
-                    {col.name}
-                    <span className="text-pulse-400">{sortIndicator(col.name)}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, i) => (
-                <tr
-                  key={row.__rowid ?? i}
-                  className={
-                    highlightSet.has(row.__rowid)
-                      ? "border-t border-pulse-500/40 bg-pulse-500/20 ring-1 ring-inset ring-pulse-500/40"
-                      : "border-t border-slate-800 odd:bg-slate-900/40 hover:bg-slate-800/60"
-                  }
-                >
-                  {columns.map((col) => {
-                    const v = row[col.name];
-                    return (
-                      <td key={col.name} className="whitespace-nowrap px-4 py-2 text-slate-200">
-                        {v === null || v === undefined ? (
-                          <span className="text-slate-600">—</span>
-                        ) : typeof v === "number" ? (
-                          v.toLocaleString()
-                        ) : (
-                          String(v)
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
+      <div className="panel overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <form onSubmit={addFilter} className="flex flex-wrap items-center gap-2">
+            <select aria-label="Filter column" className={`${inputClass} max-w-[11rem]`} value={draftCol} onChange={(e) => pickDraftCol(e.target.value)}>
+              {columns.map((c) => (
+                <option key={c.name} value={c.name}>{c.name}</option>
               ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
-                    No rows match the current filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+            </select>
+            <select aria-label="Condition" className={inputClass} value={draftOp} onChange={(e) => setDraftOp(e.target.value)}>
+              {OPS[draftColType].map((o) => (
+                <option key={o.op} value={o.op}>{o.label}</option>
+              ))}
+            </select>
+            <input
+              aria-label="Filter value"
+              className={`${inputClass} w-40`}
+              type={inputTypeFor(draftColType)}
+              step={draftColType === "number" ? "any" : undefined}
+              placeholder="Value"
+              value={draftVal}
+              onChange={(e) => setDraftVal(e.target.value)}
+            />
+            <button type="submit" disabled={draftVal === ""} className="btn">Add filter</button>
+          </form>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={totalCount === 0 || exporting}
+            title="Download these rows, with your filters and sort order"
+            className="btn"
+          >
+            <Icon name="download" />
+            {exporting ? "Exporting…" : "Export CSV"}
+          </button>
+        </div>
 
-      {/* Pagination */}
-      <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-        <p className="text-xs text-slate-400">
-          {totalCount.toLocaleString()} rows · page {page} of {totalPages.toLocaleString()}
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ← Prev
-          </button>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next →
-          </button>
+        {exportError && <p role="alert" className="px-4 pb-3 text-sm text-red-300">{exportError}</p>}
+
+        {filters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+            {filters.map((f, i) => (
+              <span key={i} className="inline-flex items-center gap-1.5 rounded-md bg-pulse-500/10 py-1 pl-2.5 pr-1 text-sm text-slate-100">
+                {f.col} {opLabel(columns.find((c) => c.name === f.col)?.type, f.op)} <strong className="font-semibold">{String(f.value)}</strong>
+                <button
+                  type="button"
+                  onClick={() => removeFilter(i)}
+                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-50"
+                  aria-label={`Remove filter on ${f.col}`}
+                >
+                  <Icon name="close" className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setFilters([]);
+                setPage(1);
+              }}
+              className="px-1 text-sm text-slate-400 underline-offset-2 hover:text-slate-100 hover:underline"
+            >
+              Clear all
+            </button>
+          </div>
+        )}
+
+        <div className="max-h-[68vh] min-h-[12rem] overflow-auto border-y border-slate-800" aria-busy={isFetching}>
+          {isError ? (
+            <p className="p-5 text-sm text-red-300">The rows didn't load: {error.message}</p>
+          ) : isLoading ? (
+            <Spinner label="Loading rows…" className="p-5" />
+          ) : (
+            <table className={`w-full border-separate border-spacing-0 text-sm transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+              <thead>
+                <tr>
+                  <th scope="col" className="sticky left-0 top-0 z-20 border-b border-r border-slate-700 bg-slate-950 px-3 py-2">
+                    <span className="sr-only">Row</span>
+                  </th>
+                  {columns.map((col) => headCell(col))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, i) => {
+                  const marked = highlightSet.has(row.__rowid);
+                  return (
+                    <tr key={row.__rowid ?? i} className={marked ? "bg-marker text-marker-ink" : "text-slate-200 hover:bg-slate-800/50"}>
+                      <th scope="row" className="sticky left-0 border-b border-r border-slate-800 bg-slate-950 px-3 py-1.5 text-right text-xs font-normal text-slate-500">
+                        {((page - 1) * PAGE_SIZE + i + 1).toLocaleString()}
+                      </th>
+                      {columns.map((col) => (
+                        <td key={col.name} className={`max-w-[24rem] truncate whitespace-nowrap border-b border-slate-800 px-3 py-1.5 ${align(col.type)}`}>
+                          <Cell value={row[col.name]} type={col.type} />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={columns.length + 1} className="px-4 py-10 text-center text-slate-400">
+                      No rows match these filters. Remove one to see more.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p className="tabular text-sm text-slate-400">
+            {totalCount === 0
+              ? "0 rows"
+              : `${((page - 1) * PAGE_SIZE + 1).toLocaleString()} to ${Math.min(page * PAGE_SIZE, totalCount).toLocaleString()} of ${totalCount.toLocaleString()}`}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="btn">Previous</button>
+            <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="btn">Next</button>
+          </div>
         </div>
       </div>
     </section>

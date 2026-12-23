@@ -93,15 +93,15 @@ export default function AccountMenu({ user, onSignOut }) {
   const label = guest ? "Guest" : displayName || user?.email;
 
   return (
-    <div className="relative ml-auto" ref={ref}>
+    <div className="relative" ref={ref}>
       <button
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+        className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-pulse-500/20 text-xs font-semibold uppercase text-pulse-300">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-pulse-500/15 text-xs font-semibold uppercase text-pulse-300">
           {(label || "?").charAt(0)}
         </span>
         <span className="hidden max-w-[32vw] truncate sm:inline" title={label}>
@@ -115,7 +115,7 @@ export default function AccountMenu({ user, onSignOut }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-xl shadow-black/50"
+          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-xl shadow-black/50"
         >
           <div className="border-b border-slate-800 px-4 py-3">
             <p className="text-xs text-slate-500">{guest ? "Exploring as" : "Signed in as"}</p>
@@ -157,7 +157,7 @@ export default function AccountMenu({ user, onSignOut }) {
                       }}
                       className="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
                     />
-                    {error && <p className="mt-1.5 text-xs text-red-400">{error}</p>}
+                    {error && <p className="mt-1.5 text-xs text-red-300">{error}</p>}
                     <div className="mt-2 flex gap-2">
                       <button
                         type="submit"
@@ -211,7 +211,7 @@ export default function AccountMenu({ user, onSignOut }) {
                 type="button"
                 role="menuitem"
                 onClick={() => { setConfirming(true); setError(""); }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-red-400 transition hover:bg-red-500/10"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-red-300 transition hover:bg-red-500/10"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" strokeLinecap="round" strokeLinejoin="round" />
@@ -225,7 +225,7 @@ export default function AccountMenu({ user, onSignOut }) {
               <p className="mt-1 text-xs text-slate-400">
                 This permanently deletes your datasets, saved reports, and account.
               </p>
-              {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+              {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"

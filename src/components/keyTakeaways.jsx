@@ -1,6 +1,3 @@
-import { useMemo } from "react";
-import { prefersReducedMotion } from "./evidenceVisuals";
-
 // The "things that matter" digest, shared by the live dashboard (EvidenceMode)
 // and shared reports (ReportView). Purely presentational: it reads the same
 // numbers the backend already computed and never invents a finding.
@@ -16,11 +13,6 @@ export function splitTakeaway(text) {
   const m = text.match(/^(.*\S)\s*(\([^()]*\))\s*$/s);
   if (m) return { main: m[1], aside: m[2] };
   return { main: text, aside: null };
-}
-
-const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
-function numberWord(n) {
-  return NUMBER_WORDS[n] ?? String(n);
 }
 
 // First sentence only, so each takeaway reads as one line. Cuts at a terminator
@@ -64,44 +56,22 @@ export function deriveTakeaways(report) {
     .filter((t) => t.text);
 }
 
-// The digest panel. Each takeaway smooth-scrolls to its card: the card whose id
-// is `insight-top_insight_{rank}`, falling back to `insight-{source_insight}`.
-// Renders nothing when there is no digest to show.
-export function KeyTakeaways({ report }) {
-  const takeaways = useMemo(() => deriveTakeaways(report), [report]);
-  if (!takeaways.length) return null;
-  const n = takeaways.length;
-
-  function jumpTo(t) {
-    const el =
-      document.getElementById(`insight-top_insight_${t.rank}`) ||
-      (t.source_insight && document.getElementById(`insight-${t.source_insight}`));
-    if (!el) return;
-    el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-  }
-
-  return (
-    <div className="rounded-2xl border border-pulse-500/30 bg-gradient-to-br from-slate-900/80 to-slate-900/40 p-4 backdrop-blur sm:p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-pulse-300">
-        The {numberWord(n)} {n === 1 ? "thing that matters" : "things that matter"} in your data
-      </p>
-      <ol className="mt-3 space-y-2.5">
-        {takeaways.map((t) => (
-          <li key={t.rank}>
-            <button
-              type="button"
-              onClick={() => jumpTo(t)}
-              className="group flex w-full items-baseline gap-3 rounded text-left focus:outline-none focus:ring-2 focus:ring-pulse-500/50"
-              aria-label={`Jump to the card for: ${t.text}`}
-            >
-              <span className="shrink-0 text-[15px] font-semibold tabular-nums text-pulse-300">{t.rank}</span>
-              <span className="text-[15px] font-medium leading-snug text-slate-50 underline-offset-2 group-hover:underline">
-                {t.text}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </div>
+/** Findings grouped by category. The backend lists its headline findings twice:
+ *  once as a ranked "top insight" and once in their own section. Keep the first. */
+export function groupInsights(insights = []) {
+  const promoted = new Set(
+    insights
+      .filter((i) => i.category === "top_insights")
+      .map((i) => i.supporting_metrics?.source_insight)
+      .filter(Boolean)
   );
+  const map = {};
+  for (const ins of insights) {
+    if (promoted.has(ins.id)) continue;
+    (map[ins.category] ||= []).push(ins);
+  }
+  return map;
 }
+
+/** Top insights arrive titled "#1: …"; the page order already says that. */
+export const cleanTitle = (title) => String(title || "").replace(/^#\d+:\s*/, "");

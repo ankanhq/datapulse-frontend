@@ -23,6 +23,9 @@ function linkingUnavailable(err) {
 
 function friendlyError(err, fallback) {
   const msg = err?.message || "";
+  if (err?.name === "AuthRetryableFetchError" || /failed to fetch|networkerror|load failed/i.test(msg)) {
+    return "Sign-in can't be reached right now. Check your connection, then try again in a minute.";
+  }
   if (err?.status === 429 || /rate limit|too many/i.test(msg)) {
     return "Too many attempts. Wait a minute, then try again.";
   }
@@ -94,7 +97,7 @@ export default function GuestBanner() {
   if (mode === "sent") {
     return (
       <div className="border-b border-emerald-500/25 bg-emerald-500/10">
-        <div className="mx-auto max-w-7xl px-4 py-2.5 text-sm text-emerald-200 sm:px-6">
+        <div className="mx-auto max-w-[1360px] px-4 py-2.5 text-sm text-emerald-200 sm:px-6">
           Check <span className="font-medium">{email.trim()}</span> for a confirmation link. Opening
           it saves everything you've done in this session.
         </div>
@@ -104,12 +107,9 @@ export default function GuestBanner() {
 
   return (
     <div className="border-b border-amber-500/25 bg-amber-500/10">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
+      <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6">
         <p className="text-sm text-amber-100">
-          <span className="mr-2 rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-            Guest
-          </span>
-          You're exploring as a guest — sign in to save your data.
+          You're a guest. Sign in to keep your files and reports.
         </p>
 
         {mode === "idle" ? (
@@ -118,15 +118,15 @@ export default function GuestBanner() {
               type="button"
               disabled={!!busy}
               onClick={() => upgradeWithOAuth("google")}
-              className={`${pill} border-slate-300 bg-white text-slate-800 hover:bg-slate-100`}
+              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
             >
-              {busy === "google" ? "Redirecting…" : "Save with Google"}
+              {busy === "google" ? "Redirecting…" : "Google"}
             </button>
             <button
               type="button"
               disabled={!!busy}
               onClick={() => upgradeWithOAuth("github")}
-              className={`${pill} border-slate-700 bg-[#1f2328] text-white hover:bg-[#2a3037]`}
+              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
             >
               {busy === "github" ? "Redirecting…" : "GitHub"}
             </button>
@@ -138,7 +138,7 @@ export default function GuestBanner() {
                 setError("");
                 requestAnimationFrame(() => inputRef.current?.focus());
               }}
-              className={`${pill} border-amber-500/40 bg-transparent text-amber-100 hover:bg-amber-500/15`}
+              className={`${pill} border-amber-600 text-amber-100 hover:bg-amber-500/15`}
             >
               Email
             </button>
@@ -156,7 +156,7 @@ export default function GuestBanner() {
                 setEmail(ev.target.value);
                 if (error) setError("");
               }}
-              className="rounded-md border border-amber-500/30 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+              className="rounded-md border border-amber-500/30 bg-slate-900 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
             />
             <button
               type="submit"
@@ -171,7 +171,7 @@ export default function GuestBanner() {
                 setMode("idle");
                 setError("");
               }}
-              className="text-xs text-amber-200/80 underline-offset-2 hover:text-amber-100 hover:underline"
+              className="text-xs text-amber-200 underline-offset-2 hover:text-amber-100 hover:underline"
             >
               Cancel
             </button>

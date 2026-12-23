@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { supabase, AUTH_REDIRECT_TO } from "../supabase";
-import Spinner from "./Spinner";
-import EvidencePreview from "./EvidencePreview";
+import { ThemeToggle } from "./Layout";
+import { Logo } from "./icons";
+import ProofSheet from "./ProofSheet";
 
-// Split-screen sign-in: the auth card on one side, a living Evidence Mode
-// preview on the other. Four ways in, none of them a password:
+// Sign-in: what DataPulse does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
 //   • Email           — a magic link via signInWithOtp
 //   • Guest           — a real anonymous session via signInAnonymously
@@ -20,6 +20,10 @@ const OTP_LENGTH = 8;
 function friendlyAuthError(err, fallback) {
   const msg = err?.message || "";
   const status = err?.status;
+  // supabase-js wraps a failed connection as a retryable fetch error.
+  if (err?.name === "AuthRetryableFetchError" || /failed to fetch|networkerror|load failed/i.test(msg)) {
+    return "Sign-in can't be reached right now. Check your connection, then try again in a minute.";
+  }
   if (status === 429 || /rate limit|too many/i.test(msg)) {
     return "Too many attempts. Wait a minute, then try again.";
   }
@@ -39,16 +43,6 @@ function friendlyAuthError(err, fallback) {
     return fallback;
   }
   return msg || fallback;
-}
-
-function LogoMark() {
-  return (
-    <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-pulse-500 to-pulse-600 text-white animate-logo-pulse">
-      <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <path d="M3 12h4l2 6 4-12 2 6h4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
 }
 
 function GoogleIcon() {
@@ -76,17 +70,6 @@ function MailIcon() {
       <rect x="3" y="5" width="18" height="14" rx="2" />
       <path d="M3.5 6.5l8.5 6 8.5-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-/** The drifting colour fields behind everything. Decorative only. */
-function Aurora() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="animate-aurora absolute -left-[15%] -top-[25%] h-[70vmax] w-[70vmax] rounded-full bg-[radial-gradient(circle,rgba(26,133,255,0.20),transparent_62%)] blur-3xl" />
-      <div className="animate-aurora-slow absolute -right-[20%] top-[10%] h-[62vmax] w-[62vmax] rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.13),transparent_62%)] blur-3xl" />
-      <div className="animate-aurora absolute bottom-[-30%] left-[20%] h-[55vmax] w-[55vmax] rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.14),transparent_62%)] blur-3xl" />
-    </div>
   );
 }
 
@@ -233,43 +216,45 @@ export default function Login() {
   }
 
   const btn =
-    "w-full inline-flex items-center justify-center gap-2.5 rounded-lg px-4 py-2.5 text-sm font-medium " +
-    "transition duration-150 active:scale-[0.985] focus:outline-none focus:ring-2 focus:ring-pulse-500/60 " +
-    "focus:ring-offset-2 focus:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60";
+    "inline-flex w-full items-center justify-center gap-2.5 rounded-md px-4 py-2.5 text-sm font-medium " +
+    "transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  const quiet = "border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800";
+  const primary = "bg-pulse-500 text-white hover:bg-pulse-600";
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950">
-      <Aurora />
+    <div className="flex min-h-screen flex-col">
+      <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 py-4 sm:px-8">
+        <Logo />
+        <ThemeToggle />
+      </header>
 
-      <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-10 px-4 py-10 lg:flex-row lg:gap-16 lg:px-8">
-        {/* Auth card — first in the DOM so it leads on mobile and for screen readers. */}
-        <div className="animate-rise-in w-full max-w-sm rounded-2xl border border-slate-700/60 bg-slate-900/60 p-7 shadow-2xl shadow-black/50 backdrop-blur-xl sm:p-8">
-          <div className="flex justify-center">
-            <LogoMark />
-          </div>
-
-          <h1 className="mt-5 text-center text-xl font-semibold tracking-tight text-slate-50 sm:text-2xl">
-            Welcome to DataPulse
+      <main className="mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-x-16 gap-y-10 px-5 pb-16 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div>
+          <h1 className="max-w-[15ch] text-[2.5rem] font-bold leading-[1.05] text-slate-50 sm:text-[3.25rem]" style={{ letterSpacing: "-0.03em" }}>
+            See what your spreadsheet is hiding
           </h1>
+          <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-slate-300">
+            Open a CSV, Excel file or Google Sheet. DataPulse finds what stands out and shows the exact rows behind it.
+          </p>
+          <div className="mt-8 hidden max-w-[40rem] sm:block">
+            <ProofSheet />
+          </div>
+        </div>
+
+        <div className="w-full max-w-sm">
+          <h2 className="text-xl font-semibold text-slate-50">
+            {view === "sent" ? "Enter the code we emailed you" : view === "email" ? "Sign in with email" : "Get started"}
+          </h2>
 
           {view === "sent" ? (
-            <div className="mt-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-                <MailIcon />
-              </div>
-              <h2 className="mt-4 text-center text-base font-semibold text-slate-100">
-                Enter the code we emailed you
-              </h2>
-              <p className="mt-1.5 text-center text-sm text-slate-400">
-                We sent a code to <span className="font-medium text-slate-200">{email.trim()}</span>.
-                You can type it below, or open the link in the same email.
-              </p>
-              <p className="mt-2 text-center text-xs text-slate-500">
-                Don't see it? Check your spam or promotions folder.
+            <div className="mt-2">
+              <p className="text-sm leading-relaxed text-slate-300">
+                It went to <span className="font-medium text-slate-50">{email.trim()}</span>. Type it here, or open the link
+                in the same email. If you don't see it, check your spam folder.
               </p>
 
-              {notice && <p className="mt-3 text-center text-sm text-emerald-300">{notice}</p>}
-              {error && <p className="mt-3 text-center text-sm text-red-400">{error}</p>}
+              {notice && <p className="mt-3 text-sm text-emerald-300">{notice}</p>}
+              {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
 
               <form className="mt-5" onSubmit={verifyCode} noValidate>
                 <label htmlFor="login-code" className="sr-only">
@@ -291,16 +276,16 @@ export default function Login() {
                       value={code[i] || ""}
                       onChange={(e) => handleOtpChange(i, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                      className="h-12 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-800/80 text-center text-lg font-semibold text-slate-100 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+                      className="h-12 w-full min-w-0 rounded-md border border-slate-700 bg-slate-900 text-center text-lg font-semibold text-slate-100 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
                     />
                   ))}
                 </div>
                 <button
                   type="submit"
                   disabled={!!busy}
-                  className={`${btn} mt-3 bg-pulse-500 text-white shadow-lg shadow-pulse-500/20 hover:bg-pulse-600`}
+                  className={`${btn} ${primary} mt-3`}
                 >
-                  {busy === "verify" ? <Spinner label="Verifying…" /> : "Verify & sign in"}
+                  {busy === "verify" ? "Verifying…" : "Verify & sign in"}
                 </button>
               </form>
 
@@ -309,14 +294,14 @@ export default function Login() {
                   type="button"
                   onClick={() => sendMagicLink("resend")}
                   disabled={!!busy}
-                  className={`${btn} border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700`}
+                  className={`${btn} ${quiet}`}
                 >
-                  {busy === "resend" ? <Spinner label="Sending…" /> : "Resend code"}
+                  {busy === "resend" ? "Sending…" : "Resend code"}
                 </button>
                 <button
                   type="button"
                   onClick={backToOptions}
-                  className="w-full text-center text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
+                  className="w-full text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
                 >
                   Use a different method
                 </button>
@@ -324,20 +309,21 @@ export default function Login() {
             </div>
           ) : (
             <>
-              <p className="mt-1.5 text-center text-sm text-slate-400">
-                Sign in to explore your data — private to your account.
-              </p>
 
               {view === "options" ? (
-                <div className="mt-6 space-y-3">
+                <div className="mt-4 space-y-2.5">
+                  <button type="button" onClick={exploreAsGuest} disabled={!!busy} className={`${btn} ${primary}`}>
+                    {busy === "guest" ? "Starting…" : "Explore without an account"}
+                  </button>
+                  <p className="pb-1 pt-3 text-sm text-slate-400">Or sign in to keep your files and reports:</p>
                   <button
                     type="button"
                     onClick={() => signInWith("google")}
                     disabled={!!busy}
-                    className={`${btn} border border-slate-300 bg-white text-slate-800 hover:bg-slate-100`}
+                    className={`${btn} ${quiet}`}
                   >
                     {busy === "google" ? (
-                      <Spinner label="Redirecting…" />
+                      "Redirecting…"
                     ) : (
                       <>
                         <GoogleIcon />
@@ -350,10 +336,10 @@ export default function Login() {
                     type="button"
                     onClick={() => signInWith("github")}
                     disabled={!!busy}
-                    className={`${btn} border border-slate-700 bg-[#1f2328] text-white hover:bg-[#2a3037]`}
+                    className={`${btn} ${quiet}`}
                   >
                     {busy === "github" ? (
-                      <Spinner label="Redirecting…" />
+                      "Redirecting…"
                     ) : (
                       <>
                         <GitHubIcon />
@@ -371,25 +357,10 @@ export default function Login() {
                       requestAnimationFrame(() => emailRef.current?.focus());
                     }}
                     disabled={!!busy}
-                    className={`${btn} border border-slate-700 bg-slate-800/80 text-slate-100 hover:bg-slate-700`}
+                    className={`${btn} ${quiet}`}
                   >
                     <MailIcon />
                     Continue with email
-                  </button>
-
-                  <div className="flex items-center gap-3 pt-1">
-                    <span className="h-px flex-1 bg-slate-800" />
-                    <span className="text-[11px] uppercase tracking-wide text-slate-600">or</span>
-                    <span className="h-px flex-1 bg-slate-800" />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={exploreAsGuest}
-                    disabled={!!busy}
-                    className={`${btn} border border-dashed border-slate-700 bg-transparent text-slate-300 hover:border-pulse-500/50 hover:bg-slate-800/60 hover:text-slate-100`}
-                  >
-                    {busy === "guest" ? <Spinner label="Starting…" /> : "Explore without an account"}
                   </button>
                 </div>
               ) : (
@@ -419,24 +390,24 @@ export default function Login() {
                         setEmail(e.target.value);
                         if (error) setError("");
                       }}
-                      className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+                      className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={!!busy}
-                    className={`${btn} bg-pulse-500 text-white shadow-lg shadow-pulse-500/20 hover:bg-pulse-600`}
+                    className={`${btn} ${primary}`}
                   >
-                    {busy === "email" ? <Spinner label="Sending…" /> : "Send sign-in link"}
+                    {busy === "email" ? "Sending…" : "Send sign-in link"}
                   </button>
 
-                  {error && <p className="text-center text-sm text-red-400">{error}</p>}
+                  {error && <p className="text-sm text-red-300">{error}</p>}
 
                   <button
                     type="button"
                     onClick={backToOptions}
-                    className="w-full text-center text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
+                    className="w-full text-sm text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
                   >
                     Use a different method
                   </button>
@@ -446,27 +417,16 @@ export default function Login() {
           )}
 
           {view === "options" && error && (
-            <p className="mt-4 text-center text-sm text-red-400">{error}</p>
+            <p className="mt-4 text-sm text-red-300">{error}</p>
           )}
 
-          <div className="mt-6 border-t border-slate-800 pt-4 text-center">
-            <p className="text-xs text-slate-500">
-              No passwords — sign in with an account you already have.
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              <a href="/terms" className="hover:text-slate-400">Terms</a>
-              <span className="mx-1.5">·</span>
-              <a href="/privacy" className="hover:text-slate-400">Privacy</a>
-            </p>
-          </div>
+          <p className="mt-6 text-sm text-slate-400">
+            No password needed. By continuing you accept the{" "}
+            <a href="/terms" className="underline underline-offset-2 hover:text-slate-100">terms</a> and{" "}
+            <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">privacy policy</a>.
+          </p>
         </div>
-
-        {/* Live proof-of-product. Hidden on the smallest screens, where the card
-            alone should own the fold; condensed from sm upward. */}
-        <div className="hidden w-full justify-center sm:flex lg:flex-1">
-          <EvidencePreview />
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
