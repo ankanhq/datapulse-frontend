@@ -17,7 +17,13 @@ if (!url || !anonKey) {
 
 // Where every auth flow returns to: OAuth, the email magic link, and the
 // linkIdentity upgrade from a guest session. Shared so they can never drift.
-export const AUTH_REDIRECT_TO = "https://datapulse-frontend.vercel.app";
+// Sign-in has to finish on the address it started from (PKCE keeps its verifier
+// in that origin's storage), so each live address returns to itself.
+const APP_ORIGIN = "https://rowmira.vercel.app";
+const LIVE_ORIGINS = [APP_ORIGIN, "https://datapulse-frontend.vercel.app"];
+export const AUTH_REDIRECT_TO = LIVE_ORIGINS.includes(window.location.origin)
+  ? window.location.origin
+  : APP_ORIGIN;
 
 export const supabase = createClient(url || "http://localhost", anonKey || "public-anon-key", {
   auth: {
