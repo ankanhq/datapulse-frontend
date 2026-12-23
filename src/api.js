@@ -186,6 +186,21 @@ export const createReport = (report, datasetName) =>
 /** Fetch a previously shared report by token (read-only view). */
 export const fetchReport = (token) => requestJson(`${API_BASE}/reports/${token}`);
 
+/** A dataset's share link: { active, url?, show_rows? }. */
+export const fetchShare = (id) => requestJson(`${API_BASE}/datasets/${id}/share`);
+
+export const turnOnShare = (id, showRows) =>
+  requestJson(`${API_BASE}/datasets/${id}/share`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ show_rows: showRows }),
+  });
+
+export const turnOffShare = (id) => requestJson(`${API_BASE}/datasets/${id}/share`, { method: "DELETE" });
+
+/** What a share link shows. Works signed out. */
+export const fetchShared = (token) => requestJson(`${API_BASE}/shared/${token}`, {}, LOAD_TIMEOUT_MS);
+
 /** Download the current filtered + sorted view as a CSV file. The endpoint needs
  *  the access token, so a plain link can't open it: fetch it, then save the blob. */
 export async function downloadExport(id, params, filename = "rowmira_export.csv") {
