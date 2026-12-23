@@ -77,9 +77,8 @@ export function findingFigure(metrics = {}) {
     const one = m.outlier_count === 1;
     return { value: one ? fmtNumber(m.max_outlier) : `${fmtNumber(m.outlier_count)} rows`, figure: <Odd />, marked: true };
   }
-  const gaps = m.missing_pct_by_column && Math.max(0, ...Object.values(m.missing_pct_by_column).filter(Number.isFinite));
-  if (gaps >= 1) {
-    return { value: `${fmtNumber(gaps, 0)}% blank`, figure: <Share pct={100 - gaps} /> };
+  if (m.worst_missing_pct > 0) {
+    return { value: `${fmtNumber(m.worst_missing_pct, 0)}% blank`, figure: <Share pct={100 - m.worst_missing_pct} /> };
   }
   if (Number.isFinite(m.pearson_r) && !m.all_clear) {
     return { value: "Linked", figure: <Linked /> };
