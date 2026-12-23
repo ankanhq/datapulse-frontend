@@ -35,6 +35,17 @@ function Growth({ from, to }) {
   );
 }
 
+/** Two columns that move together: linked rings. */
+function Linked() {
+  return (
+    <svg viewBox="-62 -62 124 124" className="h-32 w-32 shrink-0" fill="none" strokeWidth="11" aria-hidden="true">
+      <circle cx="-17" cy="0" r="31" className="stroke-slate-600" />
+      <circle cx="17" cy="0" r="31" className="stroke-pulse-400" />
+      <path d="M -17 -31 A 31 31 0 0 1 14 0" className="stroke-slate-600" />
+    </svg>
+  );
+}
+
 /** The odd value against a crowd of ordinary ones (a sketch, so not to scale). */
 function Odd() {
   return (
@@ -65,6 +76,13 @@ export function findingFigure(metrics = {}) {
   if (Number.isFinite(m.outlier_count) && Number.isFinite(m.max_outlier)) {
     const one = m.outlier_count === 1;
     return { value: one ? fmtNumber(m.max_outlier) : `${fmtNumber(m.outlier_count)} rows`, figure: <Odd />, marked: true };
+  }
+  const gaps = m.missing_pct_by_column && Math.max(0, ...Object.values(m.missing_pct_by_column).filter(Number.isFinite));
+  if (gaps >= 1) {
+    return { value: `${fmtNumber(gaps, 0)}% blank`, figure: <Share pct={100 - gaps} /> };
+  }
+  if (Number.isFinite(m.pearson_r) && !m.all_clear) {
+    return { value: "Linked", figure: <Linked /> };
   }
   if (Number.isFinite(m.share_pct)) {
     return { value: `${fmtNumber(m.share_pct, 0)}%`, figure: <Share pct={m.share_pct} /> };
