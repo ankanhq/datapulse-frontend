@@ -37,7 +37,7 @@ export default function Layout({ children, user = null, onSignOut = null }) {
 
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6">{children}</main>
 
-      <footer className="pb-24">
+      <footer className="pb-24 laptop:pb-6">
         <nav aria-label="Legal" className="mx-auto flex max-w-[1360px] gap-5 px-4 py-4 text-xs text-slate-500 sm:px-6">
           <a href="/privacy" className="hover:text-slate-200">Privacy</a>
           <a href="/terms" className="hover:text-slate-200">Terms</a>
