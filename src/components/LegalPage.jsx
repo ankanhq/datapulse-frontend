@@ -5,7 +5,7 @@
 import { Logo } from "./icons";
 
 const UPDATED = "July 3, 2026";
-const CONTACT = "datapulse.support@gmail.com";
+const CONTACT = "rowmirasupport@gmail.com";
 
 function Shell({ title, children }) {
   return (
