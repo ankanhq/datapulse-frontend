@@ -224,9 +224,12 @@ export const fetchShared = (token) => requestJson(`${API_BASE}/shared/${token}`,
 /** Download the current filtered + sorted view as a CSV file. The endpoint needs
  *  the access token, so a plain link can't open it: fetch it, then save the blob. */
 export async function downloadExport(id, params, filename = "rowmira_export.csv") {
-  const blob = await requestJson(
+  saveBlob(await requestJson(
     `${API_BASE}/datasets/${id}/export${toQuery(params)}`, {}, LOAD_TIMEOUT_MS, (res) => res.blob()
-  );
+  ), filename);
+}
+
+function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -236,6 +239,18 @@ export async function downloadExport(id, params, filename = "rowmira_export.csv"
   a.remove();
   // Safari can still be reading the blob right after click().
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** What looks wrong in the file: { rows, problems: [...] }. */
+export const fetchProblems = (id) => requestJson(`${API_BASE}/datasets/${id}/problems`);
+
+/** Download a copy with the chosen fixes: { remove_repeats, names, edits }. */
+export async function downloadClean(id, fixes, filename) {
+  saveBlob(await requestJson(`${API_BASE}/datasets/${id}/clean`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fixes),
+  }, LOAD_TIMEOUT_MS, (res) => res.blob()), filename);
 }
 
 /** The signed-in user's saved datasets, newest first. */
