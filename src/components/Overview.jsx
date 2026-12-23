@@ -46,11 +46,11 @@ function StandsOut({ datasetId, onOpenInsight }) {
               className="panel group flex h-full w-full flex-col p-6 text-left transition duration-300 hover:-translate-y-1 hover:bg-slate-800"
             >
               {fig && (
-                <span className="mb-5 flex w-full items-start justify-between gap-2">
-                  <span className={`font-display text-[2.75rem] font-semibold leading-none tracking-tight ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
+                <span className="mb-5 flex w-full items-start justify-between gap-2 md:max-lg:flex-col">
+                  <span className={`shrink-0 font-display text-[2.75rem] font-semibold md:max-lg:text-4xl leading-none tracking-tight ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
                     {fig.value}
                   </span>
-                  <span className="-mr-2 -mt-2">{fig.figure}</span>
+                  <span className="-mr-2 -mt-2 flex min-w-0 justify-end md:max-lg:m-0 md:max-lg:w-28 [&>svg]:h-auto [&>svg]:min-w-0 [&>svg]:shrink">{fig.figure}</span>
                 </span>
               )}
               <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>
