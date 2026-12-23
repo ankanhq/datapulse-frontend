@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery, keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -12,7 +12,7 @@ import {
   Legend,
   Filler,
 } from "chart.js";
-import { fetchChart, fetchInsights, fetchRows, fetchSummary } from "../api";
+import { fetchChart } from "../api";
 import { dateAxisLabels, prettyName } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Icon from "./icons";
@@ -39,7 +39,6 @@ function chartTypeFor(colType) {
 export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange }) {
   const theme = useTheme();
   const colors = chartColors(theme);
-  const queryClient = useQueryClient();
   const numericColumns = useMemo(
     () => columns.filter((c) => c.type === "number"),
     [columns]
@@ -166,7 +165,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
     meta: { chartType, column, columnType: colType, agg, yColumn, points },
   };
 
-  const [busy, setBusy] = useState(null); // "png" | "copy" | "pdf" | null
+  const [busy, setBusy] = useState(null); // "png" | "copy" | null
 
   function flash(msg, kind = "ok") {
     setExportState({ kind, msg });
@@ -205,36 +204,6 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
         return r === "copied" ? "Copied to clipboard" : "Clipboard blocked — downloaded instead";
       },
       "Copied to clipboard"
-    );
-
-  const onReport = () =>
-    run(
-      "pdf",
-      async () => {
-        const [{ downloadReport }, insights, summary] = await Promise.all([
-          import("../lib/reportExport"),
-          // Same key as Overview, so this is normally already loaded. The report
-          // is still worth having without findings, so a failure isn't fatal.
-          queryClient
-            .ensureQueryData({
-              queryKey: ["insights", datasetId, "founder", null],
-              queryFn: () => fetchInsights(datasetId, { mode: "founder" }),
-            })
-            .catch(() => null),
-          queryClient.ensureQueryData({
-            queryKey: ["summary", datasetId],
-            queryFn: () => fetchSummary(datasetId),
-          }),
-        ]);
-        return downloadReport({
-          datasetName,
-          summary,
-          insights,
-          chartConfig: exportConfig,
-          getRows: (ids) => fetchRows(datasetId, ids),
-        });
-      },
-      "Report downloaded"
     );
 
   return (
@@ -320,10 +289,6 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
         <button type="button" onClick={onCopy} disabled={!hasChart || !!busy} className="btn">
           <Icon name="copy" />
           {busy === "copy" ? "Copying…" : "Copy image"}
-        </button>
-        <button type="button" onClick={onReport} disabled={!hasChart || !!busy} className="btn">
-          <Icon name="file" />
-          {busy === "pdf" ? "Building…" : "PDF report"}
         </button>
         <p role="status" className={`w-full text-sm empty:hidden ${exportState?.kind === "err" ? "text-red-300" : "text-emerald-300"}`}>
           {exportState?.msg}

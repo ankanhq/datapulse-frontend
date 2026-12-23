@@ -4,6 +4,7 @@ import Layout from "./components/Layout";
 import UploadLanding from "./components/UploadLanding";
 import Spinner from "./components/Spinner";
 import Icon from "./components/icons";
+import ReportButton from "./components/ReportButton";
 import ShareButton from "./components/ShareButton";
 import WeeklyEmail from "./components/WeeklyEmail";
 import { refreshDataset, setAutoRefresh } from "./api";
@@ -221,6 +222,7 @@ export default function App({ user = null, onSignOut = null }) {
             <Icon name="plus" />
             Open another file
           </button>
+          <ReportButton key={`report-${id}`} dataset={dataset} />
           <WeeklyEmail key={`weekly-${id}`} dataset={dataset} guest={!!user?.is_anonymous} />
           <ShareButton key={id} dataset={dataset} guest={!!user?.is_anonymous} />
         </div>
