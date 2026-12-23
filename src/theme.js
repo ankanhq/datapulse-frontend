@@ -31,22 +31,22 @@ const CHART = {
   light: {
     series: ["#0D1418", "#2A6FD6", "#D9730D", "#8B4FC6", "#C2356B", "#B08900", "#1B93A6", "#D1453B"],
     fill: "rgba(13,20,24,0.06)",
-    muted: "#8D9993",
+    muted: "#929DA3",
     down: "#D9730D",
     text: "#5C686F",
-    grid: "rgba(4,32,43,0.07)",
+    grid: "rgba(13,20,24,0.07)",
     tip: "#0D1418",
     tipText: "#FFFFFF",
   },
   dark: {
     series: ["#E8ECEE", "#EE6A5B", "#4C8DEB", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
     fill: "rgba(255,255,255,0.07)",
-    muted: "#5E7E88",
+    muted: "#6C777D",
     down: "#EE6A5B",
     text: "#929DA3",
     grid: "rgba(255,255,255,0.07)",
-    tip: "#F2FBFA",
-    tipText: "#051620",
+    tip: "#FAFBFB",
+    tipText: "#0C0F11",
   },
 };
 

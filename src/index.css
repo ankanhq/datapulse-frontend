@@ -7,8 +7,6 @@
 @layer base {
   :root {
     color-scheme: light;
-    --glow: 120 214 210;
-    --glow-a: 0;
     --lift: none;
     --edge: rgb(13 20 24 / 0.10);
     --slate-50: 13 20 24;
@@ -29,15 +27,15 @@
     --pulse-400: 13 20 24;
     --pulse-500: 13 20 24;
     --pulse-600: 52 64 70;
-    --emerald-100: 11 74 50;
-    --emerald-200: 12 85 57;
-    --emerald-300: 13 98 66;
-    --emerald-400: 15 115 80;
-    --emerald-500: 22 160 109;
-    --emerald-600: 15 115 80;
-    --emerald-700: 124 199 168;
-    --emerald-900: 191 227 211;
-    --emerald-950: 227 244 236;
+    --emerald-100: 13 20 24;
+    --emerald-200: 24 32 37;
+    --emerald-300: 44 54 60;
+    --emerald-400: 66 78 85;
+    --emerald-500: 92 104 111;
+    --emerald-600: 66 78 85;
+    --emerald-700: 208 215 218;
+    --emerald-900: 224 229 231;
+    --emerald-950: 239 242 243;
     --amber-100: 92 58 0;
     --amber-200: 107 68 0;
     --amber-300: 122 78 0;
@@ -65,6 +63,7 @@
     --orange-700: 232 174 124;
     --orange-900: 245 214 188;
     --orange-950: 253 241 232;
+    --dot: 18 165 148;
     --marker: 255 216 77;
     --marker-ink: 38 32 0;
     --accent-ink: 255 255 255;
@@ -72,8 +71,6 @@
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --glow: 28 120 134;
-    --glow-a: 0;
     --lift: none;
     --edge: rgb(255 255 255 / 0.09);
     --slate-50: 250 251 251;
@@ -94,15 +91,15 @@
     --pulse-400: 250 251 251;
     --pulse-500: 250 251 251;
     --pulse-600: 205 212 215;
-    --emerald-100: 208 245 228;
-    --emerald-200: 169 235 207;
-    --emerald-300: 127 221 180;
-    --emerald-400: 84 203 152;
-    --emerald-500: 47 174 123;
-    --emerald-600: 18 128 95;
-    --emerald-700: 29 107 76;
-    --emerald-900: 27 70 52;
-    --emerald-950: 18 40 31;
+    --emerald-100: 250 251 251;
+    --emerald-200: 232 236 238;
+    --emerald-300: 205 212 215;
+    --emerald-400: 176 185 190;
+    --emerald-500: 146 157 163;
+    --emerald-600: 126 137 143;
+    --emerald-700: 82 92 98;
+    --emerald-900: 52 60 65;
+    --emerald-950: 33 39 43;
     --amber-100: 251 233 191;
     --amber-200: 245 216 143;
     --amber-300: 235 195 98;
@@ -130,6 +127,7 @@
     --orange-700: 122 68 25;
     --orange-900: 80 48 26;
     --orange-950: 43 28 18;
+    --dot: 18 165 148;
     --marker: 255 216 77;
     --marker-ink: 38 28 0;
     --accent-ink: 12 15 17;
@@ -138,9 +136,6 @@
 
   body {
     @apply bg-slate-950 font-sans text-slate-100 antialiased;
-    /* Light from above, fading with depth. */
-    background-image: radial-gradient(110% 70vh at 50% -12vh, rgb(var(--glow) / var(--glow-a)), transparent 70%);
-    background-repeat: no-repeat;
   }
   button, select, input, textarea { font: inherit; }
   h1, h2, h3 {
@@ -172,9 +167,9 @@
     @apply rounded-[10px] border border-transparent bg-slate-800 px-3 py-2 text-sm text-slate-100 transition-colors placeholder:text-slate-500 hover:bg-slate-700/70 focus:border-pulse-400 focus:outline-none disabled:opacity-50;
   }
   .glass {
-    background: rgb(var(--slate-900) / 0.72);
+    background: rgb(var(--slate-900) / 0.86);
     border: 1px solid var(--edge);
-    box-shadow: var(--lift);
+    box-shadow: 0 8px 28px -8px rgb(0 0 0 / 0.28);
     backdrop-filter: blur(20px) saturate(1.5);
     -webkit-backdrop-filter: blur(20px) saturate(1.5);
   }

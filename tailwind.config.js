@@ -39,6 +39,7 @@ export default {
         red: status("red"),
         rose: status("red"),
         orange: status("orange"),
+        "logo-dot": v("dot"), // only in the logo, to match the profile photo and emails
         // The highlighter. Reserved for evidence: rows that prove a finding.
         marker: v("marker"),
         "marker-ink": v("marker-ink"),

@@ -55,7 +55,7 @@ export function LogoMark({ className = "h-7 w-7" }) {
         <rect y="80" width="30" height="20" rx="10" />
         <rect x="58" y="80" width="34" height="20" rx="10" />
       </g>
-      <circle cx="80" cy="33" r="16" className="fill-pulse-400" />
+      <circle cx="80" cy="33" r="16" className="fill-logo-dot" />
     </svg>
   );
 }
