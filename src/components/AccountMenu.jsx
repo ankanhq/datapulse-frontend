@@ -115,7 +115,7 @@ export default function AccountMenu({ user, onSignOut }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl bg-slate-950/50 shadow-xl shadow-black/50"
+          className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-xl shadow-black/50"
         >
           <div className="border-b border-slate-800 px-4 py-3">
             <p className="text-xs text-slate-500">{guest ? "Exploring as" : "Signed in as"}</p>
