@@ -7,7 +7,7 @@
 
 import { Chart } from "chart.js/auto";
 
-export const CAPTION = "datapulse-frontend.vercel.app";
+export const CAPTION = "rowmira.vercel.app";
 
 const FONT_STACK =
   'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';

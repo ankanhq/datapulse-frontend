@@ -191,7 +191,7 @@ function driverChartData(drivers, colors) {
 
 // Kept in sync with chartExport's CAPTION. Inlined (not imported) so this chunk
 // doesn't eagerly pull in chart.js/auto just for a caption string.
-const CAPTION = "datapulse-frontend.vercel.app";
+const CAPTION = "rowmira.vercel.app";
 
 // Deterministic, meeting-ready plaintext summary of the current comparison —
 // paste straight into Slack, email, or notes.
