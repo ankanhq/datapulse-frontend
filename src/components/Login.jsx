@@ -216,9 +216,9 @@ export default function Login() {
   }
 
   const pill =
-    "inline-flex items-center justify-center gap-2.5 rounded-full text-[15px] font-medium transition " +
+    "inline-flex items-center justify-center gap-2.5 rounded-xl text-[15px] font-medium transition " +
     "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
-  const quiet = `${pill} glass px-4 py-3 text-slate-100 sm:px-5 hover:text-slate-50 hover:brightness-125`;
+  const quiet = `${pill} border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 sm:px-5 hover:bg-slate-800 hover:text-slate-50`;
   const primary = `${pill} bg-pulse-500 px-7 py-3.5 font-semibold text-accent-ink hover:bg-pulse-600`;
   const back = (
     <button type="button" onClick={backToOptions} className="text-sm text-slate-400 underline-offset-4 hover:text-slate-100 hover:underline">
@@ -234,7 +234,7 @@ export default function Login() {
         <span className="lg:absolute lg:right-8 lg:top-7"><ThemeToggle /></span>
       </header>
 
-      <div className="flex flex-1 flex-col justify-center py-10 lg:max-w-[34rem]" data-quiet>
+      <div className="flex flex-1 flex-col justify-center py-10 lg:max-w-[34rem]">
         <h1 className="text-[3.25rem] font-semibold leading-[0.95] text-slate-50 sm:text-[4.75rem] xl:text-[5.5rem]" style={{ letterSpacing: "-0.038em" }}>
           See what your spreadsheet is hiding
         </h1>
@@ -287,7 +287,7 @@ export default function Login() {
             }}
           >
             <label htmlFor="login-email" className="text-sm text-slate-300">Email address</label>
-            <div className="glass mt-2 flex items-center gap-2 rounded-full p-1.5 pl-5 focus-within:ring-2 focus-within:ring-pulse-400">
+            <div className="mt-2 flex border border-slate-700 bg-slate-900 items-center gap-2 rounded-2xl p-1.5 pl-5 focus-within:ring-2 focus-within:ring-pulse-400">
               <input
                 id="login-email"
                 ref={emailRef}
@@ -303,7 +303,7 @@ export default function Login() {
                 className="min-w-0 flex-1 bg-transparent text-base text-slate-50 outline-none placeholder:text-slate-500"
               />
               <button type="submit" disabled={!!busy} className={`${pill} bg-pulse-500 px-5 py-2.5 text-accent-ink hover:bg-pulse-600`}>
-                {busy === "email" ? "Sending…" : "Send link"}
+                {busy === "email" ? "Sending…" : "Send code"}
               </button>
             </div>
             {problem}
@@ -335,7 +335,7 @@ export default function Login() {
                   value={code[i] || ""}
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                  className="glass h-14 w-full min-w-0 rounded-xl text-center text-xl font-semibold text-slate-50 outline-none focus:ring-2 focus:ring-pulse-400"
+                  className="border border-slate-700 bg-slate-900 h-14 w-full min-w-0 rounded-xl text-center text-xl font-semibold text-slate-50 outline-none focus:ring-2 focus:ring-pulse-400"
                 />
               ))}
             </div>

@@ -5,8 +5,8 @@ import { fmtDate, fmtNumber } from "../lib/format";
 import { prefersReducedMotion } from "./evidenceVisuals";
 
 // The sign-in page. Every bubble is one row of a sales file. The rows start
-// loose across the whole screen, near and far, then sort themselves three ways
-// beside the text, and each arrangement is a finding. Visitors can push the
+// loose beside the text, never behind it, then sort themselves three ways, and
+// each arrangement is a finding. All ink and grey, with the odd row in yellow. Visitors can push the
 // bubbles around and point at one to read it.
 //
 // It plays through once and stops. Drawing also stops whenever nothing moves,
@@ -33,8 +33,8 @@ const packed = (cx, cy, i, pitch) => {
 const noise = (i, k) => (((i + 1) * k) % 101) / 101;
 
 /** Where every bubble wants to be, how big, how near, and the labels to print.
- *  `stage` is the free area beside the text; `quiet` is the text's own area. */
-function layout(step, w, h, stage, quiet) {
+ *  `stage` is the free area beside (or on a phone, below) the text. */
+function layout(step, w, stage) {
   const { x: X, y: Y, w: W, h: H } = stage;
   const r = Math.max(4, Math.min(9.5, Math.min(W / 72, H / 62)));
   const pitch = r * 1.95;
@@ -44,15 +44,18 @@ function layout(step, w, h, stage, quiet) {
   let depth = ROWS.map(() => 1);
 
   if (step === 0) {
-    // The whole page, at three-ish distances. Behind the text only far ones.
+    // Loose, and running off the right edge of a wide page. Never behind words.
+    const wide = X > w * 0.3;
+    const right = wide ? w : X + W;
+    const top = wide ? 72 : Y; // clear of the light/dark switch
     ROWS.forEach((_, i) => {
-      const x = ((0.5 + i * 0.7548776662) % 1) * w + (noise(i, 37) - 0.5) * 60;
-      const y = ((0.5 + i * 0.5698402909) % 1) * h + (noise(i, 53) - 0.5) * 60;
-      targets.push([x, y]);
-      const behind = x > quiet.x - 20 && x < quiet.x + quiet.w + 20 && y > quiet.y - 20 && y < quiet.y + quiet.h + 20;
-      depth[i] = i === ODD ? 1 : behind ? 0.3 : 0.35 + noise(i, 71) ** 2 * 1.5;
+      targets.push([
+        X + r * 2 + ((0.5 + i * 0.7548776662) % 1) * (right - X - r * 2),
+        top + r * 2 + ((0.5 + i * 0.5698402909) % 1) * (Y + H - top - r * 4),
+      ]);
+      depth[i] = i === ODD ? 1 : 0.5 + noise(i, 71) ** 2 * 0.7;
     });
-    radii = radii.map((v, i) => v * (0.35 + depth[i] * 1.15));
+    radii = radii.map((v, i) => v * (0.45 + depth[i] * 0.75));
     targets[ODD] = [X + W * 0.55, Y + H * 0.45];
   } else if (step === 1) {
     const wide = W > H * 0.9;
@@ -88,43 +91,6 @@ function layout(step, w, h, stage, quiet) {
   return { targets, labels, radii, depth };
 }
 
-/** A lit glass ball, drawn once per colour and blur, then stamped. */
-function ball(hex, blur = 0) {
-  const n = 160;
-  const m = n / 2;
-  const R = m - 14;
-  const c = document.createElement("canvas");
-  c.width = c.height = n;
-  const g = c.getContext("2d");
-  if (blur) g.filter = `blur(${blur}px)`;
-  const rgb = hex.startsWith("#") ? [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)) : hex.match(/\d+/g).slice(0, 3).map(Number);
-  const mix = (to, t) => `rgb(${rgb.map((v, k) => Math.round(v + (to[k] - v) * t)).join(" ")})`;
-  const body = g.createRadialGradient(m - R * 0.35, m - R * 0.45, R * 0.05, m, m, R);
-  body.addColorStop(0, mix([255, 255, 255], 0.62));
-  body.addColorStop(0.32, mix([255, 255, 255], 0.14));
-  body.addColorStop(0.7, mix([0, 20, 40], 0.12));
-  body.addColorStop(0.93, mix([0, 20, 40], 0.42));
-  body.addColorStop(1, mix([255, 255, 255], 0.2));
-  g.fillStyle = body;
-  g.beginPath();
-  g.arc(m, m, R, 0, Math.PI * 2);
-  g.fill();
-  // Light bouncing up from below, then the window glint.
-  const under = g.createRadialGradient(m + R * 0.25, m + R * 0.7, 0, m + R * 0.25, m + R * 0.7, R * 0.75);
-  under.addColorStop(0, "rgb(255 255 255 / 0.34)");
-  under.addColorStop(1, "rgb(255 255 255 / 0)");
-  g.save();
-  g.clip();
-  g.fillStyle = under;
-  g.fillRect(0, 0, n, n);
-  g.restore();
-  g.fillStyle = "rgb(255 255 255 / 0.8)";
-  g.beginPath();
-  g.ellipse(m - R * 0.38, m - R * 0.48, R * 0.2, R * 0.11, -0.65, 0, Math.PI * 2);
-  g.fill();
-  return { img: c, scale: n / 2 / R };
-}
-
 export default function BubbleStory({ children }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
@@ -148,7 +114,7 @@ export default function BubbleStory({ children }) {
     s.order = ROWS.map((_, i) => i).filter((i) => i !== ODD);
 
     s.wake = () => {
-      if (!s.frame && s.visible && s.plan && s.looks) {
+      if (!s.frame && s.visible && s.plan && s.colors) {
         s.last = performance.now();
         s.frame = requestAnimationFrame(tick);
       }
@@ -160,7 +126,7 @@ export default function BubbleStory({ children }) {
         return { x: b.left - root.left, y: b.top - root.top, w: b.width, h: b.height };
       };
       s.stage = rect(stageRef.current);
-      s.plan = layout(s.step, s.w, s.h, s.stage, rect(rootRef.current.querySelector("[data-quiet]")));
+      s.plan = layout(s.step, s.w, s.stage);
       s.order.sort((a, b) => s.plan.depth[a] - s.plan.depth[b]);
       s.since = performance.now();
       s.labelAlpha = still || snap ? 1 : 0;
@@ -223,28 +189,21 @@ export default function BubbleStory({ children }) {
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
       ctx.clearRect(0, 0, s.w, s.h);
       const shift = (d) => [d.x + s.look.x * 26 * (d.z - 0.7), d.y + s.look.y * 18 * (d.z - 0.7)];
-      const stamp = (d, look) => {
+      const dot = (d, color) => {
         const [x, y] = shift(d);
-        const size = Math.max(0, d.r) * look.scale * 2;
-        ctx.drawImage(look.img, x - size / 2, y - size / 2, size, size);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(0, d.r), 0, Math.PI * 2);
+        ctx.fill();
       };
       s.order.forEach((i) => {
-        const d = s.dots[i];
-        const p = s.step === 3 ? 4 : ROWS[i][0];
-        const fade = s.step === 2 && ROWS[i][1] !== 2 ? 0.42 : 1;
-        ctx.globalAlpha = fade * Math.min(1, 0.12 + d.z * 0.95);
-        stamp(d, d.z < 0.5 ? s.looks.far[p] : d.z > 1.55 ? s.looks.close[p] : s.looks.sharp[p]);
+        const color = s.step === 2 ? c.dots[ROWS[i][1] === 2 ? 0 : 2] : s.step === 3 ? c.dots[2] : c.dots[ROWS[i][0]];
+        dot(s.dots[i], color);
       });
       // The odd row is highlighter yellow all along, for anyone who looks closely.
-      ctx.globalAlpha = 1;
       const odd = s.dots[ODD];
       const [ox, oy] = shift(odd);
-      const halo = ctx.createRadialGradient(ox, oy, odd.r * 0.6, ox, oy, odd.r * 2.1);
-      halo.addColorStop(0, c.halo);
-      halo.addColorStop(1, "rgb(255 216 77 / 0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(ox - odd.r * 2.1, oy - odd.r * 2.1, odd.r * 4.2, odd.r * 4.2);
-      stamp(odd, s.looks.odd);
+      dot(odd, "#FFD84D");
       ctx.textAlign = "center";
       ctx.globalAlpha = s.labelAlpha;
       if (s.step === 3) {
@@ -304,14 +263,11 @@ export default function BubbleStory({ children }) {
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const v = (name) => `rgb(${css.getPropertyValue(name)})`;
-    const c = { ...chartColors(theme), markerInk: v("--marker-ink"), ink: v("--slate-50"), halo: theme === "dark" ? "rgb(255 216 77 / 0.34)" : "rgb(255 190 30 / 0.3)" };
-    const five = [...c.series.slice(0, 4), theme === "dark" ? "#3D6470" : "#9DB6BC"];
-    sim.current.colors = c;
-    sim.current.looks = {
-      sharp: five.map((x) => ball(x)),
-      far: five.map((x) => ball(x, 6)),
-      close: five.map((x) => ball(x, 3)),
-      odd: ball("#FFD84D"),
+    sim.current.colors = {
+      text: chartColors(theme).text,
+      ink: v("--slate-50"),
+      markerInk: v("--marker-ink"),
+      dots: theme === "dark" ? ["#F2F4F5", "#87939A", "#4A555B", "#2F383D"] : ["#0D1418", "#87939A", "#B9C3C8", "#D8DEE1"],
     };
     sim.current.wake();
   }, [theme]);
@@ -381,7 +337,7 @@ export default function BubbleStory({ children }) {
         <section aria-label="What Rowmira does, shown with made-up sales data" className="flex min-h-[34rem] min-w-0 flex-col pb-6 lg:min-h-0 lg:py-7">
           <div ref={stageRef} role="img" aria-label={`${current.title}. ${current.text}`} className="min-h-[19rem] flex-1 lg:mt-14" />
 
-          <div className="glass mt-6 rounded-[28px] p-5 sm:p-6">
+          <div className="panel mt-6 p-5 sm:p-6">
             <div key={step} className="animate-view-in min-h-[5.5rem]">
               <p className={`font-display text-2xl font-semibold leading-tight sm:text-[1.75rem] ${step === 3 ? "text-marker-text" : "text-slate-50"}`}>{current.title}</p>
               <p className="mt-1.5 text-[15px] leading-snug text-slate-300">{current.text}</p>
@@ -393,7 +349,7 @@ export default function BubbleStory({ children }) {
                   type="button"
                   aria-pressed={i === step}
                   onClick={() => { setPlaying(false); setStep(i); }}
-                  className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 ${
+                  className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 ${
                     i === step ? "bg-slate-50 text-slate-950" : "text-slate-300 hover:bg-slate-800 hover:text-slate-50"
                   }`}
                 >
