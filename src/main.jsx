@@ -28,6 +28,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 const ReportView = lazy(() => import("./components/ReportView"));
+const StopWeekly = lazy(() => import("./components/StopWeekly"));
 const SharedReport = lazy(() => import("./components/SharedReport"));
 
 const queryClient = new QueryClient({
@@ -94,6 +95,17 @@ if (legalPath === "/privacy" || legalPath === "/terms") {
           </Suspense>
         </Layout>
       </QueryClientProvider>
+    </React.StrictMode>
+  );
+} else if (/^\/stop\//.test(legalPath)) {
+  // The unsubscribe link in a Monday email. People may open it signed out.
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <Layout>
+        <Suspense fallback={<Spinner label="Loading…" className="mt-8" />}>
+          <StopWeekly token={encodeURIComponent(legalPath.slice(6))} />
+        </Suspense>
+      </Layout>
     </React.StrictMode>
   );
 } else {

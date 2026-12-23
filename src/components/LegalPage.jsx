@@ -106,6 +106,16 @@ function PrivacyPolicy() {
         </p>
       </Section>
 
+      <Section heading="Monday email">
+        <p>
+          This is off until you turn it on for a linked Google Sheet. While it is on, we store your sign-in email
+          address and the column you chose, read the sheet again each Monday, and email you a summary through
+          Gmail. A GitHub service sends it for us, so your address and the summary pass through it. The rows
+          we read are deleted from memory once the email is written. Turn it off in the app or with
+          the unsubscribe link in any of these emails, and we delete the stored address and choice.
+        </p>
+      </Section>
+
       <Section heading="Private per account">
         <p>
           Your data is private to your account unless you turn on a share link. Every dataset and report is tied to your user
