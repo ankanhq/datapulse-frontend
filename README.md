@@ -109,3 +109,7 @@ each user only ever sees their own datasets and reports.
 The backend repo's [DEPLOY.md](https://github.com/ankanhq/datapulse/blob/main/DEPLOY.md)
 covers deploying this frontend to Vercel alongside the backend on Render.
 
+
+## License
+
+[MIT](LICENSE)
