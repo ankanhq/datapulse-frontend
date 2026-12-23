@@ -378,7 +378,7 @@ export default function BubbleStory({ children }) {
       <div className="mx-auto grid min-h-screen max-w-[1480px] px-5 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-8">
         <div className="flex min-w-0 flex-col py-5 lg:py-7">{children}</div>
 
-        <section aria-label="What DataPulse does, shown with made-up sales data" className="flex min-h-[34rem] min-w-0 flex-col pb-6 lg:min-h-0 lg:py-7">
+        <section aria-label="What Rowmira does, shown with made-up sales data" className="flex min-h-[34rem] min-w-0 flex-col pb-6 lg:min-h-0 lg:py-7">
           <div ref={stageRef} role="img" aria-label={`${current.title}. ${current.text}`} className="min-h-[19rem] flex-1 lg:mt-14" />
 
           <div className="glass mt-6 rounded-[28px] p-5 sm:p-6">

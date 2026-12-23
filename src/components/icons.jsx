@@ -42,13 +42,27 @@ export default function Icon({ name, className = "h-4 w-4" }) {
   );
 }
 
+/** The mark: spreadsheet rows that spell an R, with one row lifting out as a finding. */
+export function LogoMark({ className = "h-7 w-7" }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      <g className="fill-slate-50">
+        <rect width="64" height="20" rx="10" />
+        <rect y="26.7" width="30" height="20" rx="10" />
+        <rect y="53.3" width="64" height="20" rx="10" />
+        <rect y="80" width="30" height="20" rx="10" />
+        <rect x="58" y="80" width="34" height="20" rx="10" />
+      </g>
+      <circle cx="80" cy="33" r="16" className="fill-pulse-400" />
+    </svg>
+  );
+}
+
 export function Logo() {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-pulse-500 text-accent-ink">
-        <Icon name="pulse" className="h-[18px] w-[18px]" />
-      </span>
-      <span className="font-display text-lg font-semibold tracking-tight text-slate-50">DataPulse</span>
+    <span className="flex items-center gap-2">
+      <LogoMark />
+      <span className="font-display text-xl font-bold tracking-tight text-slate-50">Rowmira</span>
     </span>
   );
 }

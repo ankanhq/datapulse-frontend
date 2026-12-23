@@ -60,8 +60,8 @@ function PrivacyPolicy() {
   return (
     <Shell title="Privacy Policy">
       <p>
-        DataPulse is a free tool for exploring spreadsheet data. This policy explains, in plain
-        English, what information it handles and how. It applies to the DataPulse web app.
+        Rowmira is a free tool for exploring spreadsheet data. This policy explains, in plain
+        English, what information it handles and how. It applies to the Rowmira web app.
       </p>
 
       <Section heading="What we collect">
@@ -123,7 +123,7 @@ function PrivacyPolicy() {
 
       <Section heading="Cookies">
         <p>
-          DataPulse uses cookies and similar browser storage only to keep you signed in (your login
+          Rowmira uses cookies and similar browser storage only to keep you signed in (your login
           session). There are no advertising or third-party tracking cookies.
         </p>
       </Section>
@@ -141,13 +141,13 @@ function TermsOfService() {
   return (
     <Shell title="Terms of Service">
       <p>
-        By using DataPulse, you agree to these terms. Please read them — they are intentionally short
+        By using Rowmira, you agree to these terms. Please read them — they are intentionally short
         and in plain English.
       </p>
 
       <Section heading="The service is free and provided “as is”">
         <p>
-          DataPulse is provided free of charge and “as is”, without warranties of any kind, express or
+          Rowmira is provided free of charge and “as is”, without warranties of any kind, express or
           implied. There is no guarantee that results will be accurate, complete, or fit for any
           particular purpose.
         </p>
@@ -155,7 +155,7 @@ function TermsOfService() {
 
       <Section heading="Acceptable use">
         <p>
-          You must use DataPulse lawfully and only with data that you own or otherwise have the right to
+          You must use Rowmira lawfully and only with data that you own or otherwise have the right to
           use and analyse. Do not upload data you are not permitted to process, and do not use the
           service to break any applicable law.
         </p>
@@ -164,7 +164,7 @@ function TermsOfService() {
       <Section heading="Your data is your responsibility">
         <p>
           You are responsible for the data you upload, paste, or connect, and for keeping your own
-          copies. DataPulse processes data in memory and does not guarantee long-term storage or
+          copies. Rowmira processes data in memory and does not guarantee long-term storage or
           backups of uploaded file contents.
         </p>
       </Section>
@@ -178,7 +178,7 @@ function TermsOfService() {
 
       <Section heading="Limitation of liability">
         <p>
-          DataPulse and its author are not liable for any decisions you make based on the analysis, or
+          Rowmira and its author are not liable for any decisions you make based on the analysis, or
           for any loss or damage arising from your use of the service, to the maximum extent permitted
           by law.
         </p>

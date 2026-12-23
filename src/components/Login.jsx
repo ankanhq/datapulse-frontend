@@ -4,7 +4,7 @@ import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
 import BubbleStory from "./BubbleStory";
 
-// Sign-in: what DataPulse does on one side, the ways in on the other. Four ways in, none of them a password:
+// Sign-in: what Rowmira does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
 //   • Email           — a magic link via signInWithOtp
 //   • Guest           — a real anonymous session via signInAnonymously
@@ -239,7 +239,7 @@ export default function Login() {
           See what your spreadsheet is hiding
         </h1>
         <p className="mt-6 max-w-[36ch] text-lg leading-relaxed text-slate-300 sm:text-xl">
-          Drop in a file. DataPulse finds what stands out and shows the exact rows behind it.
+          Drop in a file. Rowmira finds what stands out and shows the exact rows behind it.
         </p>
 
         {view === "options" && (

@@ -112,7 +112,7 @@ export async function downloadReport({ datasetName, summary, chartConfig }) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
   doc.setTextColor(...SLATE_900);
-  doc.text("DataPulse Report", margin, y + 6);
+  doc.text("Rowmira Report", margin, y + 6);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -255,10 +255,10 @@ export async function downloadReport({ datasetName, summary, chartConfig }) {
   doc.text(CAPTION, pageW - margin, pageH - 18, { align: "right" });
 
   const file =
-    (datasetName || "datapulse")
+    (datasetName || "rowmira")
       .trim()
       .replace(/\.[^.]+$/, "")
       .replace(/[^\w.-]+/g, "_")
-      .slice(0, 80) || "datapulse";
+      .slice(0, 80) || "rowmira";
   doc.save(`${file}_report.pdf`);
 }

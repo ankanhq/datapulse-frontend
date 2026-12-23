@@ -142,7 +142,7 @@ export default function DataTable({
     setExporting(true);
     setExportError("");
     try {
-      const base = (datasetName || "datapulse").replace(/\.[a-z]+$/i, "").replace(/[^\w-]+/g, "_");
+      const base = (datasetName || "rowmira").replace(/\.[a-z]+$/i, "").replace(/[^\w-]+/g, "_");
       await downloadExport(
         datasetId,
         { sort_by: sortBy, sort_order: sortOrder, filters: filtersJson },

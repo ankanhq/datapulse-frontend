@@ -552,7 +552,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
           <p className="text-sm font-medium text-red-200">Couldn’t compute insights</p>
           <p className="mt-1 text-sm text-red-300">{error.message}</p>
           <p className="mt-1 text-xs text-red-300/70">
-            The rest of DataPulse (table, charts, export) still works. If this was a cold start,
+            The rest of Rowmira (table, charts, export) still works. If this was a cold start,
             the server may just need a moment.
           </p>
           <button
@@ -585,7 +585,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
                 No high-confidence insights for this slice
               </p>
               <p className="mt-1 text-sm leading-6 text-amber-200/80">
-                DataPulse analysed the data but every check either didn’t apply or didn’t clear the
+                Rowmira analysed the data but every check either didn’t apply or didn’t clear the
                 confidence bar — often because there are too few rows, no date/numeric columns, or a
                 single dominant value. That’s reported honestly below rather than invented. Try a
                 larger dataset, fewer filters, or a file with date and numeric columns.

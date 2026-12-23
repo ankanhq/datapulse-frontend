@@ -1,4 +1,4 @@
-// Centralised access to the DataPulse FastAPI backend.
+// Centralised access to the Rowmira FastAPI backend.
 //
 // The API base URL comes from VITE_API_BASE at build time (set on Vercel to the
 // deployed backend); locally it falls back to the dev server. Every endpoint is
@@ -95,7 +95,7 @@ async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS, re
       );
     }
     if (e instanceof TypeError) {
-      throw new Error(`Could not reach the DataPulse API at ${API_BASE}. Please retry in a moment.`);
+      throw new Error(`Could not reach the Rowmira API at ${API_BASE}. Please retry in a moment.`);
     }
     throw e;
   } finally {
@@ -188,7 +188,7 @@ export const fetchReport = (token) => requestJson(`${API_BASE}/reports/${token}`
 
 /** Download the current filtered + sorted view as a CSV file. The endpoint needs
  *  the access token, so a plain link can't open it: fetch it, then save the blob. */
-export async function downloadExport(id, params, filename = "datapulse_export.csv") {
+export async function downloadExport(id, params, filename = "rowmira_export.csv") {
   const blob = await requestJson(
     `${API_BASE}/datasets/${id}/export${toQuery(params)}`, {}, LOAD_TIMEOUT_MS, (res) => res.blob()
   );
