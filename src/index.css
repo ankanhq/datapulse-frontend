@@ -175,14 +175,71 @@
   }
 }
 
+/* Liquid glass, for the controls a thumb reaches for on phones and tablets: clear,
+   with light caught along the rim, and it gives a little when pressed. */
+@layer components {
+  .liquid {
+    --rim: rgb(255 255 255 / 0.9);
+    --shade: rgb(13 20 24 / 0.10);
+    background: rgb(var(--slate-600) / 0.16);
+    box-shadow: inset 0 1.5px 1px -0.5px var(--rim), inset 0 -1.5px 1px -0.5px var(--rim),
+      inset 0 0 14px rgb(255 255 255 / 0.22), 0 0 0 0.5px var(--shade), 0 10px 26px -12px rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(14px) saturate(1.8);
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    transition: transform 0.5s cubic-bezier(0.34, 1.7, 0.5, 1);
+  }
+  :root[data-theme="dark"] .liquid {
+    --rim: rgb(255 255 255 / 0.38);
+    --shade: rgb(255 255 255 / 0.10);
+    background: rgb(var(--slate-400) / 0.16);
+    box-shadow: inset 0 1.5px 1px -0.5px var(--rim), inset 0 -1.5px 1px -0.5px rgb(255 255 255 / 0.18),
+      inset 0 0 14px rgb(255 255 255 / 0.05), 0 0 0 0.5px var(--shade), 0 10px 26px -12px rgb(0 0 0 / 0.7);
+  }
+  .liquid:active { transform: scale(0.95, 0.91); transition-duration: 0.12s; }
+  .liquid-main, :root[data-theme="dark"] .liquid-main { background: rgb(var(--pulse-500)); }
+}
+@media (pointer: coarse) {
+  .dock { border-radius: 9999px; background: rgb(var(--slate-900) / 0.78) !important; border-color: transparent; }
+  .dock button:not([aria-current]) { color: rgb(var(--slate-100)); }
+  .dock:active { transform: none; }
+  .dock > *, .dock button { border-radius: 9999px; }
+}
+@media (prefers-reduced-motion: reduce) { .liquid { transition: none; } }
+
+/* The findings as a story, on phones and tablets. Sized by its own box, not the
+   window, so it holds on any screen: upright stacks, sideways sits side by side. */
+@layer components {
+  .story { container: story / size; }
+  .story-stage { @apply flex min-h-0 flex-1 flex-col; touch-action: pan-y; }
+  .story-swarm { @apply flex min-h-0 flex-1 items-center justify-center pb-6; }
+  .story-swarm svg { width: min(84cqw, 47cqh); height: min(84cqw, 47cqh); overflow: visible; }
+  .story-text { @apply shrink-0; min-height: min(15.5rem, 36cqh); }
+  .story-number { font-size: min(18cqw, 15cqh, 7.5rem); }
+  .story-title { font-size: min(14cqw, 13cqh, 6rem); }
+  .story-dot { transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1), fill 0.5s ease; }
+  .story-line { animation: storyLine 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .story-bar { transform-origin: left; animation: storyBar linear both; }
+  .story-breathe { animation: storyBreathe 7s ease-in-out infinite; }
+}
+@container story (min-aspect-ratio: 1/1) {
+  .story-stage { flex-direction: row-reverse; align-items: center; gap: 1.5rem; }
+  .story-text { flex: 1 1 0; min-height: 0; }
+  .story-swarm svg { width: min(38cqw, 58cqh); height: min(38cqw, 58cqh); }
+}
+@keyframes storyLine { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes storyBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes storyBreathe { 0%, 100% { transform: scale(0.985) rotate(-1.5deg); } 50% { transform: scale(1.02) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .story-dot { transition: none; }
+  .story-line, .story-bar, .story-breathe { animation: none; }
+}
+
 /* Motion answers an action: a view opens, a drawer slides in, a file loads. */
 @layer utilities {
   .animate-fade-in { animation: fadeIn 0.18s ease-out both; }
   .animate-view-in { animation: viewIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .bubble-rise { animation: bubbleRise 1.4s ease-in-out infinite; }
   .animate-sheet-up { animation: sheetUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .no-scrollbar { scrollbar-width: none; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
   .animate-slide-in { animation: slideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 

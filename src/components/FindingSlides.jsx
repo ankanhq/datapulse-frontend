@@ -1,25 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./icons";
-import { Crowd } from "./FindingFigure";
+import CountUp from "./CountUp";
+import FindingSwarm from "./FindingSwarm";
 import { prefersReducedMotion } from "./evidenceVisuals";
 
-/** Phones and tablets: a finger is the main way in. Computers never match. */
-export const isTouchScreen = () => window.matchMedia?.("(pointer: coarse)").matches ?? false;
+const HOLD_MS = 250; // longer than this is a hold, which pauses, not a tap
+const SWIPE_PX = 45;
 
-const EASE = "duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none";
-
-/** The findings one per screen, to swipe through right after a file opens. */
+/** The findings as a story, one per screen, right after a file opens. Tap or
+ *  swipe to move, hold to stop the clock. It waits on the last one. */
 export default function FindingSlides({ slides, name, rowCount, onClose, onOpenInsight }) {
   const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [still] = useState(prefersReducedMotion); // no clock: the person moves it
   const panelRef = useRef(null);
-  const trackRef = useRef(null);
   const after = useRef(null);
-  const total = slides.length + 1; // the opening screen counts as one
+  const press = useRef(null);
   const latest = useRef(onClose);
   latest.current = onClose;
+  const total = slides.length + 1; // the opening screen counts as one
+  const last = at === total - 1;
+  const current = slides[at - 1];
 
-  // The phone's back button closes the slides instead of leaving Rowmira.
+  const move = (by) => setAt((i) => Math.min(total - 1, Math.max(0, i + by)));
+
+  // The phone's back button closes the story instead of leaving Rowmira.
   useEffect(() => {
     if (!window.history.state?.slides) window.history.pushState({ slides: true }, "");
     const onPop = () => {
@@ -28,6 +34,8 @@ export default function FindingSlides({ slides, name, rowCount, onClose, onOpenI
     };
     const onKey = (e) => {
       if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") move(1);
+      if (e.key === "ArrowLeft") move(-1);
     };
     window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
@@ -45,13 +53,31 @@ export default function FindingSlides({ slides, name, rowCount, onClose, onOpenI
     window.history.back();
   }
 
-  function go(i) {
-    const track = trackRef.current;
-    track.scrollTo({ left: i * track.clientWidth, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  function onPointerDown(e) {
+    press.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    setHeld(true);
   }
 
-  const last = at === total - 1;
-  const current = slides[at - 1];
+  function onPointerUp(e) {
+    const from = press.current;
+    press.current = null;
+    setHeld(false);
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+    else if (Math.hypot(dx, dy) < 12 && e.timeStamp - from.t < HOLD_MS) {
+      const box = e.currentTarget.getBoundingClientRect();
+      move(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
+    }
+  }
+
+  function onPointerCancel() {
+    press.current = null;
+    setHeld(false);
+  }
+
+  const shape = current ? current.fig?.shape ?? { kind: "found", count: 1 } : { kind: "found", count: slides.length };
   const rows = `${rowCount.toLocaleString()} ${rowCount === 1 ? "row" : "rows"}`;
 
   // In <body>, because an animated ancestor would trap a fixed layer inside it.
@@ -62,74 +88,70 @@ export default function FindingSlides({ slides, name, rowCount, onClose, onOpenI
       role="dialog"
       aria-modal="true"
       aria-label="What stands out"
-      className="animate-sheet-up fixed inset-0 z-50 flex flex-col bg-slate-950 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] focus:outline-none"
+      className="story animate-sheet-up fixed inset-0 z-50 select-none bg-slate-950 focus:outline-none"
     >
-      <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-5">
-        <div className="flex flex-1 gap-1.5" role="img" aria-label={`Slide ${at + 1} of ${total}`}>
-          {Array.from({ length: total }, (_, i) => (
-            <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700">
-              <span className={`block h-full origin-left rounded-full bg-slate-50 transition-transform ${EASE} ${i <= at ? "scale-x-100" : "scale-x-0"}`} />
-            </span>
-          ))}
-        </div>
-        <button type="button" onClick={() => close()} aria-label="Close" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-200 active:bg-slate-800">
-          <Icon name="close" className="h-6 w-6" />
-        </button>
-      </div>
-
-      <div
-        ref={trackRef}
-        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain"
-      >
-        <Slide on={at === 0} figure={<Crowd found={slides.length} />}>
-          <p className="truncate text-lg text-slate-400">{name}</p>
-          <h2 className="mt-3 text-[min(14vw,20dvh,6rem)] font-semibold leading-[0.95] text-slate-50">
-            {slides.length === 1 ? "One thing stands out" : `${slides.length} things stand out`}
-          </h2>
-          <p className="mt-5 text-lg leading-relaxed text-slate-300">Rowmira read all {rows}. Swipe to see what it found.</p>
-        </Slide>
-        {slides.map((s, i) => (
-          <Slide key={s.id} on={at === i + 1} figure={s.fig?.figure}>
-            {s.fig && (
-              <p className={`font-display text-[min(17vw,20dvh,7rem)] font-semibold leading-none tracking-tight ${s.fig.marked ? "text-marker-text" : "text-slate-50"}`}>
-                {s.fig.value}
-              </p>
-            )}
-            <p className={`mt-4 leading-relaxed text-slate-200 ${s.fig ? "text-lg md:portrait:text-xl" : "text-2xl md:text-3xl"}`}>{s.text}</p>
-          </Slide>
-        ))}
-      </div>
-
-      <div className="mx-auto flex w-full max-w-2xl gap-3 px-5 pt-3">
-        {current && (
-          <button type="button" onClick={() => close(() => onOpenInsight(current.id))} className="h-14 flex-1 rounded-full border border-slate-700 text-base font-semibold text-slate-50 active:bg-slate-800">
-            See the rows
+      <div className="mx-auto flex h-full w-full max-w-2xl flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-4">
+          <div className="flex flex-1 gap-1.5" role="img" aria-label={`Slide ${at + 1} of ${total}`}>
+            {Array.from({ length: total }, (_, i) => (
+              <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700">
+                {i <= at && (
+                  <span
+                    className={`block h-full rounded-full bg-slate-50 ${i === at && !still ? "story-bar" : ""}`}
+                    style={{ animationDuration: i === 0 ? "4.5s" : "7s", animationPlayState: held ? "paused" : "running" }}
+                    onAnimationEnd={() => i === at && move(1)}
+                  />
+                )}
+              </span>
+            ))}
+          </div>
+          <button type="button" onClick={() => close()} aria-label="Close" className="liquid flex h-11 w-11 items-center justify-center rounded-full text-slate-50">
+            <Icon name="close" className="h-6 w-6" />
           </button>
-        )}
-        <button type="button" onClick={() => (last ? close() : go(at + 1))} className="h-14 flex-1 rounded-full bg-pulse-500 text-base font-semibold text-accent-ink active:scale-[0.98]">
-          {last ? "Open my sheet" : at === 0 ? "Show me" : "Next"}
-        </button>
+        </div>
+
+        <div className="story-stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
+          <div className="story-swarm">
+            <FindingSwarm shape={shape} />
+          </div>
+          <div key={at} className="story-text" aria-live="polite">
+            {current ? (
+              <>
+                {current.fig && (
+                  <p className={`story-number story-line tabular font-display font-semibold leading-none tracking-tight ${current.fig.marked ? "text-marker-text" : "text-slate-50"}`}>
+                    <CountUp text={current.fig.value} />
+                  </p>
+                )}
+                <p className={`story-line mt-4 leading-relaxed text-slate-200 ${current.fig ? "text-lg" : "text-2xl"}`} style={{ animationDelay: "160ms" }}>
+                  {current.text}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="story-line truncate text-lg text-slate-400">{name}</p>
+                <h2 className="story-title story-line mt-2 font-semibold leading-[0.95] text-slate-50" style={{ animationDelay: "120ms" }}>
+                  {slides.length === 1 ? "One thing stands out" : `${slides.length} things stand out`}
+                </h2>
+                <p className="story-line mt-4 text-lg leading-relaxed text-slate-300" style={{ animationDelay: "240ms" }}>
+                  Rowmira read all {rows}. Here is what it found.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex gap-3 pt-4">
+          {current && (
+            <button type="button" onClick={() => close(() => onOpenInsight(current.id))} className="liquid h-14 flex-1 rounded-full text-base font-semibold text-slate-50">
+              See the rows
+            </button>
+          )}
+          <button type="button" onClick={() => (last ? close() : move(1))} className="liquid liquid-main h-14 flex-1 rounded-full text-base font-semibold text-accent-ink">
+            {last ? "Open my sheet" : at === 0 ? "Show me" : "Next"}
+          </button>
+        </div>
       </div>
     </div>,
     document.body
-  );
-}
-
-function Slide({ on, figure, children }) {
-  return (
-    <section aria-hidden={!on} className="h-full w-full shrink-0 snap-center snap-always overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-end gap-6 px-5 pb-8 pt-4 landscape:py-2 landscape:flex-row-reverse landscape:items-center landscape:justify-between">
-        {figure && (
-          <div
-            style={{ "--slate-900": "var(--slate-950)" }}
-            className={`flex flex-1 items-center justify-center transition ${EASE} ${on ? "scale-100 opacity-100" : "scale-75 opacity-0"} [&>svg]:h-[min(82vw,52dvh-7.5rem)] [&>svg]:w-[min(82vw,52dvh-7.5rem)] landscape:[&>svg]:h-[45dvh] landscape:[&>svg]:w-[45dvh]`}
-          >
-            {figure}
-          </div>
-        )}
-        <div className={`min-w-0 landscape:flex-1 transition delay-100 ${EASE} ${on ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}>{children}</div>
-      </div>
-    </section>
   );
 }

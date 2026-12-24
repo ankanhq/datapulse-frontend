@@ -5,7 +5,7 @@ import { fmtNumber } from "../lib/format";
 // circles compare by area.
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const sunflower = (i, pitch) => {
+export const sunflower = (i, pitch) => {
   const d = pitch * Math.sqrt(i + 0.4);
   return [d * Math.cos(i * GOLDEN), d * Math.sin(i * GOLDEN)];
 };
@@ -59,23 +59,11 @@ function Odd() {
   );
 }
 
-/** The rows of a file, with the few that turned into findings lit up. */
-export function Crowd({ found }) {
-  const lit = [23, 58, 87].slice(0, found);
-  const dots = Array.from({ length: 100 }, (_, i) => [i, ...sunflower(i, 5.7)]);
-  return (
-    <svg viewBox="-66 -66 132 132" aria-hidden="true">
-      {dots.map(([i, x, y]) => <circle key={i} cx={x} cy={y} r="3.6" className="fill-slate-700" />)}
-      {dots.filter(([i]) => lit.includes(i)).map(([i, x, y]) => <circle key={i} cx={x} cy={y} r="9" fill="rgb(var(--marker))" />)}
-    </svg>
-  );
-}
-
-/** { value, figure } for a finding, or null when its numbers have no picture. */
+/** { value, figure, shape } for a finding (shape is the same picture for the slides), or null when its numbers have no picture. */
 export function findingFigure(metrics = {}) {
   const m = metrics;
   if (Number.isFinite(m.busiest_weekday_pct)) {
-    return { value: `${fmtNumber(m.busiest_weekday_pct, 0)}%`, figure: <Share pct={m.busiest_weekday_pct} /> };
+    return { value: `${fmtNumber(m.busiest_weekday_pct, 0)}%`, figure: <Share pct={m.busiest_weekday_pct} />, shape: { kind: "share", pct: m.busiest_weekday_pct } };
   }
   const top = Array.isArray(m.top_movers) ? m.top_movers[0] : null;
   if (top && Number.isFinite(top.first_half) && Number.isFinite(top.second_half)) {
@@ -83,20 +71,21 @@ export function findingFigure(metrics = {}) {
     return {
       value: change === null ? fmtNumber(top.second_half) : `${change > 0 ? "+" : change < 0 ? "−" : ""}${fmtNumber(Math.abs(change), 0)}%`,
       figure: <Growth from={top.first_half} to={top.second_half} />,
+      shape: { kind: "growth", from: top.first_half, to: top.second_half },
     };
   }
   if (Number.isFinite(m.outlier_count) && Number.isFinite(m.max_outlier)) {
     const one = m.outlier_count === 1;
-    return { value: one ? fmtNumber(m.max_outlier) : `${fmtNumber(m.outlier_count)} rows`, figure: <Odd />, marked: true };
+    return { value: one ? fmtNumber(m.max_outlier) : `${fmtNumber(m.outlier_count)} rows`, figure: <Odd />, marked: true, shape: { kind: "odd" } };
   }
   if (m.worst_missing_pct > 0) {
-    return { value: `${fmtNumber(m.worst_missing_pct, 0)}% blank`, figure: <Share pct={100 - m.worst_missing_pct} /> };
+    return { value: `${fmtNumber(m.worst_missing_pct, 0)}% blank`, figure: <Share pct={100 - m.worst_missing_pct} />, shape: { kind: "share", pct: 100 - m.worst_missing_pct } };
   }
   if (Number.isFinite(m.pearson_r) && !m.all_clear) {
-    return { value: "Linked", figure: <Linked /> };
+    return { value: "Linked", figure: <Linked />, shape: { kind: "linked" } };
   }
   if (Number.isFinite(m.share_pct)) {
-    return { value: `${fmtNumber(m.share_pct, 0)}%`, figure: <Share pct={m.share_pct} /> };
+    return { value: `${fmtNumber(m.share_pct, 0)}%`, figure: <Share pct={m.share_pct} />, shape: { kind: "share", pct: m.share_pct } };
   }
   return null;
 }

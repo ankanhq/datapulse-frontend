@@ -9,7 +9,8 @@ import FixIt from "./FixIt";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
-import FindingSlides, { isTouchScreen } from "./FindingSlides";
+import FindingSlides from "./FindingSlides";
+import { isTouchScreen } from "../lib/touch";
 
 /** The backend's headline findings, each opening its proof. */
 function StandsOut({ dataset, onOpenInsight }) {

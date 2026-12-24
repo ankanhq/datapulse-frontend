@@ -8,6 +8,7 @@ import ReportButton from "./components/ReportButton";
 import ShareButton from "./components/ShareButton";
 import WeeklyEmail from "./components/WeeklyEmail";
 import { refreshDataset, setAutoRefresh } from "./api";
+import { isTouchScreen } from "./lib/touch";
 
 const loadOverview = () => import("./components/Overview");
 const loadCompareMode = () => import("./components/CompareMode");
@@ -57,8 +58,9 @@ const VIEWS = [
  *  bar, so nothing covers the data. */
 function ViewNav({ view, onChange }) {
   const at = VIEWS.findIndex((v) => v.id === view);
+  const [touch] = useState(isTouchScreen);
   return (
-    <nav aria-label="Dataset views" className="glass fixed inset-x-0 bottom-5 z-30 mx-auto grid w-[min(26rem,calc(100vw-1.5rem))] grid-cols-4 rounded-2xl p-1.5 laptop:bottom-auto laptop:top-2 laptop:border-transparent laptop:bg-transparent laptop:p-1 laptop:shadow-none laptop:backdrop-blur-none laptop:backdrop-saturate-100">
+    <nav aria-label="Dataset views" className={`glass ${touch ? "liquid dock" : ""} fixed inset-x-0 bottom-5 z-30 mx-auto grid w-[min(26rem,calc(100vw-1.5rem))] grid-cols-4 rounded-2xl p-1.5 laptop:bottom-auto laptop:top-2 laptop:border-transparent laptop:bg-transparent laptop:p-1 laptop:shadow-none laptop:backdrop-blur-none laptop:backdrop-saturate-100`}>
       <span
         aria-hidden="true"
         className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-0.75rem)/4)] rounded-[10px] laptop:bottom-1 laptop:left-1 laptop:top-1 laptop:w-[calc((100%-0.5rem)/4)] bg-pulse-500 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
