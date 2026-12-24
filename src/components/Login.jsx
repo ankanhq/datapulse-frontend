@@ -4,7 +4,7 @@ import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
 import BubbleStory from "./BubbleStory";
 import CodeInput from "./CodeInput";
-import { RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
+import { CODE_LENGTH, RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
 
 // Sign-in: what Rowmira does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -181,14 +181,18 @@ export default function Login() {
       setError("No code found in what you copied. Copy the number from the email, then try again.");
       return;
     }
-    setError("");
-    setCode(found);
+    enterCode(found);
+  }
+
+  /** The last digit signs the person in, however the code got there. */
+  function enterCode(next) {
+    setCode(next);
+    if (error) setError("");
+    if (next.length === CODE_LENGTH && next !== code && !busy) verifyCode(next);
   }
 
   /** Verify the emailed code. The magic link in the same email still works. */
-  async function verifyCode(e) {
-    e.preventDefault();
-    const token = code.trim();
+  async function verifyCode(token) {
     if (!CODE_RE.test(token)) {
       setError("Enter the code from the email.");
       codeRef.current?.focus();
@@ -223,6 +227,14 @@ export default function Login() {
       setError(friendlyAuthError(err, "Could not start a guest session. Please try again."));
       setBusy(null);
     }
+  }
+
+  function changeEmail() {
+    setView("email");
+    setError("");
+    setNotice("");
+    setCode("");
+    requestAnimationFrame(() => emailRef.current?.focus());
   }
 
   function backToOptions() {
@@ -330,20 +342,23 @@ export default function Login() {
         )}
 
         {view === "sent" && (
-          <form className="mt-9 max-w-md" onSubmit={verifyCode} noValidate>
+          <form className="mt-9 max-w-md" noValidate onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) verifyCode(code);
+          }}>
             <p className="text-[15px] leading-relaxed text-slate-300">
-              We emailed a code to <span className="font-medium text-slate-50">{email.trim()}</span>. Paste or type it here, or open
-              the link in that email. It can take a minute. If you don't see it, check your spam folder.
+              We emailed a code to <span className="font-medium text-slate-50">{email.trim()}</span>.{" "}
+              <button type="button" onClick={changeEmail} disabled={!!busy} className="underline underline-offset-4 hover:text-slate-50">Wrong email?</button>
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-slate-300">
+              Paste or type the code here, or open the link in that email. It can take a minute. If you don't see it, check your spam folder.
             </p>
             <label htmlFor="login-code" className="sr-only">Sign-in code</label>
             <CodeInput
               id="login-code"
               ref={codeRef}
               value={code}
-              onChange={(next) => {
-                setCode(next);
-                if (error) setError("");
-              }}
+              onChange={enterCode}
             />
             {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
             {problem}
