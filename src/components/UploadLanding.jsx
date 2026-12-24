@@ -4,7 +4,10 @@ import { fetchSummary, listDatasets, loadSampleDataset, loadUrlDataset, pasteDat
 import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
 import { tilt } from "../lib/tilt";
+import { readPaste, sheetLinkIn } from "../lib/pasted";
+import PasteRows from "./PasteRows";
 import SheetDrop from "./SheetDrop";
+import SheetLink from "./SheetLink";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
 
@@ -14,12 +17,6 @@ const WAKING_LABEL = "Waking the server. This can take up to a minute…";
 // Client-side guard mirroring the backend's limit, so oversized input fails
 // instantly with a friendly message instead of a wasted request.
 const MAX_MB = 25;
-
-const PASTE_PLACEHOLDER = `Copy rows from any spreadsheet and paste them here, with the column names first.
-
-Date, Product, Price
-2026-10-03, Jacket, 185
-2026-10-04, Umbrella, 25`;
 
 /** Extract a real file from a paste event's clipboard, if one is present.
  *  Checks clipboardData.files first, then falls back to scanning items for a
@@ -173,7 +170,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   async function handleUrl() {
     setError("");
     setRetryAction(null);
-    const url = sheetUrl.trim();
+    const url = sheetLinkIn(sheetUrl) || sheetUrl.trim();
     if (!url) {
       setError("Paste the Google Sheet link first.");
       return;
@@ -212,17 +209,28 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     handleFile(e.dataTransfer.files?.[0]);
   }
 
-  // Anywhere on the upload page (including while the Paste-data textarea is
-  // focused), if the clipboard holds a FILE — e.g. a spreadsheet copied in
-  // Finder/Explorer — load the whole file through the upload pipeline rather
-  // than pasting its name as text. Plain text falls through to the default
-  // paste (so the textarea still receives pasted spreadsheet rows). When both
-  // a file and its text representation are present, prefer the real file.
+  // Paste anywhere on this page. A copied file opens, cells show up as a table and a
+  // Google Sheet link lands in its box. When a copy holds both, the file wins.
   useEffect(() => {
     function onPaste(e) {
       if (busy) return;
       const file = fileFromClipboard(e);
-      if (!file) return; // plain text -> let the textarea handle it
+      if (!file) {
+        // Typing in a box: let the box have it.
+        if (e.target.closest?.("input, textarea")) return;
+        const text = e.clipboardData?.getData("text/plain") ?? "";
+        const link = sheetLinkIn(text);
+        if (link === text.trim() && link) {
+          setSheetUrl(link);
+          setMode("url");
+        } else if (readPaste(text)) {
+          setPasteText(text);
+          setMode("paste");
+        } else return;
+        e.preventDefault();
+        setError("");
+        return;
+      }
       e.preventDefault();
       setMode("file"); // surface the "Reading your rows…" state
       handleFile(file);
@@ -230,6 +238,8 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
   }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const privateSheet = /^That sheet is private/.test(error);
 
   const tabClass = (active) =>
     `-mb-px border-b-2 px-1 pb-2.5 text-sm font-medium transition-colors ${
@@ -296,75 +306,26 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           )}
         </div>
       ) : mode === "paste" ? (
-        /* Paste box */
-        <div className="panel p-4">
-          <textarea
-            value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
-            disabled={busy === "paste"}
-            spellCheck={false}
-            rows={9}
-            placeholder={PASTE_PLACEHOLDER}
-            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-          />
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
-              Up to {MAX_MB} MB
-            </p>
-            <button
-              type="button"
-              onClick={handlePaste}
-              disabled={!!busy}
-              className="btn-primary"
-            >
-              {busy === "paste" ? (waking ? WAKING_LABEL : "Reading your rows…") : "Open these rows"}
-            </button>
-          </div>
-        </div>
+        <PasteRows
+          text={pasteText}
+          onChange={(t) => { setPasteText(t); setError(""); }}
+          onOpen={handlePaste}
+          busy={!!busy}
+          busyLabel={busy === "paste" ? (waking ? WAKING_LABEL : "Reading your rows…") : undefined}
+          maxMb={MAX_MB}
+        />
       ) : (
-        /* Google Sheet (published CSV link) */
-        <div className="panel p-4">
-          <label htmlFor="sheet-link" className="block text-sm font-medium text-slate-200">Google Sheet link</label>
-          <p className="mt-1 text-xs text-slate-400">
-            In Google Sheets, press <span className="text-slate-300">Share</span>, set General access to{" "}
-            <span className="text-slate-300">Anyone with the link</span>, then copy the link and paste it here.
-            It opens the tab you were on, and you can refresh it anytime.
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <input
-              id="sheet-link"
-              type="url"
-              inputMode="url"
-              value={sheetUrl}
-              onChange={(e) => setSheetUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && !busy && handleUrl()}
-              disabled={busy === "url"}
-              spellCheck={false}
-              placeholder="https://docs.google.com/spreadsheets/d/…"
-              className="min-w-0 flex-1 rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-            />
-            <button
-              type="button"
-              onClick={handleUrl}
-              disabled={!!busy}
-              className="btn-primary"
-            >
-              {busy === "url" ? (waking ? WAKING_LABEL : "Opening the sheet…") : "Open sheet"}
-            </button>
-          </div>
-          <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/40 bg-amber-950/30 p-2.5">
-            <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <p className="text-xs leading-relaxed text-amber-200/90">
-              <span className="font-medium">Anyone with the link</span> can read that sheet, so don't use
-              this for private data.
-            </p>
-          </div>
-        </div>
+        <SheetLink
+          url={sheetUrl}
+          onChange={(u) => { setSheetUrl(u); setError(""); }}
+          onOpen={handleUrl}
+          busy={!!busy}
+          busyLabel={busy === "url" ? (waking ? WAKING_LABEL : "Opening the sheet…") : undefined}
+          isPrivate={privateSheet}
+        />
       )}
 
-      {error && (
+      {error && !(mode === "url" && privateSheet) && (
         <div className="mt-4 rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
           <p>{error}</p>
           {retryAction && (
