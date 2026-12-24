@@ -83,7 +83,7 @@ export default function AccountMenu({ user, onSignOut }) {
       <button
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        className="chip pr-2.5 sm:pr-3"
+        className="chip sm:pr-3"
         aria-haspopup="menu"
         aria-label={`Account: ${label}`}
         aria-expanded={open}
@@ -92,7 +92,7 @@ export default function AccountMenu({ user, onSignOut }) {
         <span className="hidden max-w-[10rem] truncate sm:inline" title={label}>
           {label?.split(/[\s@]/)[0]}
         </span>
-        <svg viewBox="0 0 24 24" className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
+        <svg viewBox="0 0 24 24" className={`hidden h-4 w-4 text-slate-400 transition-transform sm:block duration-200 ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>

@@ -7,23 +7,43 @@ import { useSyncExternalStore } from "react";
 const listeners = new Set();
 const current = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-export function toggleTheme() {
-  const next = current() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
+const device = window.matchMedia("(prefers-color-scheme: dark)");
+
+let choice = "dark";
+try {
+  const saved = localStorage.getItem("dp-theme");
+  if (saved === "light" || saved === "system") choice = saved;
+} catch {
+  /* storage blocked: dark, as public/theme.js decided */
+}
+
+function apply() {
+  const dark = choice === "system" ? device.matches : choice === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  listeners.forEach((fn) => fn());
+}
+// With "system" chosen, follow the device when it changes, at sunset for example.
+device.addEventListener("change", () => choice === "system" && apply());
+
+/** "light", "dark" or "system". */
+export function setTheme(next) {
+  choice = next;
   try {
     localStorage.setItem("dp-theme", next);
   } catch {
     /* storage blocked: the choice lasts for this visit */
   }
-  listeners.forEach((fn) => fn());
+  apply();
 }
 
-export function useTheme() {
-  return useSyncExternalStore((fn) => {
-    listeners.add(fn);
-    return () => listeners.delete(fn);
-  }, current);
+function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
+
+/** What the person chose; useTheme() is what that comes to right now. */
+export const useThemeChoice = () => useSyncExternalStore(subscribe, () => choice);
+export const useTheme = () => useSyncExternalStore(subscribe, current);
 
 // Series colours, in fixed order. Both sets were checked for contrast against
 // their panel and for separation under colour-vision deficiency. The same place in

@@ -2,24 +2,9 @@ import ColdStartBanner from "./ColdStartBanner";
 import AccountMenu from "./AccountMenu";
 import AdminButton from "./AdminButton";
 import GuestBanner from "./GuestBanner";
+import ThemeMenu from "./ThemeMenu";
 import PoolLight from "./PoolLight";
 import Icon, { Logo } from "./icons";
-import { toggleTheme, useTheme } from "../theme";
-
-export function ThemeToggle() {
-  const next = useTheme() === "dark" ? "light" : "dark";
-  return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
-    >
-      <Icon name={next === "dark" ? "moon" : "sun"} className="h-[18px] w-[18px]" />
-    </button>
-  );
-}
 
 export default function Layout({ children, user = null, onSignOut = null }) {
   return (
@@ -32,7 +17,7 @@ export default function Layout({ children, user = null, onSignOut = null }) {
             <Logo />
           </a>
           <span className="ml-auto" />
-          <ThemeToggle />
+          <ThemeMenu />
           <AdminButton user={user} />
           {user && <AccountMenu user={user} onSignOut={onSignOut} />}
         </div>

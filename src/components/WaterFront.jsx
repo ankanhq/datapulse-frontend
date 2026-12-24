@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../theme";
 import { startWater } from "../lib/water";
 import { prefersReducedMotion } from "./evidenceVisuals";
-import { ThemeToggle } from "./Layout";
+import ThemeMenu from "./ThemeMenu";
 import { Logo } from "./icons";
 
 /** The sign-in page: a sheet under water, with the words and ways in on top.
@@ -91,7 +91,7 @@ export default function WaterFront({ words, actions, form = false, footer }) {
               {down ? "Back up" : "Dive in"}
             </button>
           )}
-          <span className="liquid rounded-full text-slate-50 [&_button]:text-slate-50 [&_button]:hover:bg-transparent"><ThemeToggle /></span>
+          <ThemeMenu className="liquid flex h-10 w-10 items-center justify-center rounded-full text-slate-50" />
         </header>
 
         <div className={`flex flex-1 flex-col lg:justify-center lg:pb-4 ${move} ${hide}`}>
