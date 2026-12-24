@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase, AUTH_REDIRECT_TO } from "../supabase";
 import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
 import BubbleStory from "./BubbleStory";
 import CodeInput from "./CodeInput";
+import { CODE_LENGTH, RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
 
 // Sign-in: what Rowmira does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -82,6 +83,31 @@ export default function Login() {
   const [code, setCode] = useState("");
   const emailRef = useRef(null);
   const codeRef = useRef(null);
+  // When another code may be asked for. A clock time, not a counter, so it is
+  // still right after the person has been away in their mail app.
+  const [resendAt, setResendAt] = useState(0);
+  const [sentTo, setSentTo] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  const wait = secondsLeft(resendAt, now);
+
+  useEffect(() => {
+    if (!resendAt) return undefined;
+    const tick = () => {
+      setNow(Date.now());
+      if (Date.now() >= resendAt) clearInterval(id);
+    };
+    const id = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [resendAt]);
+
+  function holdResend(seconds) {
+    setNow(Date.now());
+    setResendAt(Date.now() + seconds * 1000);
+  }
 
   async function signInWith(provider) {
     setError("");
@@ -110,6 +136,11 @@ export default function Login() {
     }
     setError("");
     setNotice("");
+    // A code went to this address moments ago: go back to it, don't replace it.
+    if (address === sentTo && secondsLeft(resendAt, Date.now()) > 0) {
+      setView("sent");
+      return;
+    }
     setBusy(mode);
     try {
       const { error: err } = await supabase.auth.signInWithOtp({
@@ -118,18 +149,50 @@ export default function Login() {
       });
       if (err) throw err;
       setView("sent");
-      if (mode === "resend") setNotice("Sent again — check your inbox.");
+      setSentTo(address);
+      setCode("");
+      holdResend(RESEND_WAIT);
+      if (mode === "resend") setNotice("New code sent. Use the newest email, older codes no longer work.");
     } catch (err) {
+      const seconds = waitFromError(err);
+      if (seconds && mode === "resend") {
+        // The mail service wants a longer gap than ours: wait that long instead.
+        holdResend(seconds);
+        setNotice("Your last code is on its way. Check your inbox and spam folder.");
+        return;
+      }
       setError(friendlyAuthError(err, "Could not send the sign-in link. Please try again."));
     } finally {
       setBusy(null);
     }
   }
 
+  /** One tap instead of a long press, which is fiddly on a phone. */
+  async function pasteCode() {
+    setNotice("");
+    let found = "";
+    try {
+      found = readCode(await navigator.clipboard.readText());
+    } catch {
+      setError("Your browser didn't allow pasting. Press and hold the boxes, then choose Paste.");
+      return;
+    }
+    if (found.length < 6) {
+      setError("No code found in what you copied. Copy the number from the email, then try again.");
+      return;
+    }
+    enterCode(found);
+  }
+
+  /** The last digit signs the person in, however the code got there. */
+  function enterCode(next) {
+    setCode(next);
+    if (error) setError("");
+    if (next.length === CODE_LENGTH && next !== code && !busy) verifyCode(next);
+  }
+
   /** Verify the emailed code. The magic link in the same email still works. */
-  async function verifyCode(e) {
-    e.preventDefault();
-    const token = code.trim();
+  async function verifyCode(token) {
     if (!CODE_RE.test(token)) {
       setError("Enter the code from the email.");
       codeRef.current?.focus();
@@ -164,6 +227,14 @@ export default function Login() {
       setError(friendlyAuthError(err, "Could not start a guest session. Please try again."));
       setBusy(null);
     }
+  }
+
+  function changeEmail() {
+    setView("email");
+    setError("");
+    setNotice("");
+    setCode("");
+    requestAnimationFrame(() => emailRef.current?.focus());
   }
 
   function backToOptions() {
@@ -271,27 +342,33 @@ export default function Login() {
         )}
 
         {view === "sent" && (
-          <form className="mt-9 max-w-md" onSubmit={verifyCode} noValidate>
+          <form className="mt-9 max-w-md" noValidate onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) verifyCode(code);
+          }}>
             <p className="text-[15px] leading-relaxed text-slate-300">
-              We emailed a code to <span className="font-medium text-slate-50">{email.trim()}</span>. Type it here, or open
-              the link in that email. If you don't see it, check your spam folder.
+              We emailed a code to <span className="font-medium text-slate-50">{email.trim()}</span>.{" "}
+              <button type="button" onClick={changeEmail} disabled={!!busy} className="underline underline-offset-4 hover:text-slate-50">Wrong email?</button>
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-slate-300">
+              Paste or type the code here, or open the link in that email. It can take a minute. If you don't see it, check your spam folder.
             </p>
             <label htmlFor="login-code" className="sr-only">Sign-in code</label>
             <CodeInput
               id="login-code"
               ref={codeRef}
               value={code}
-              onChange={(next) => {
-                setCode(next);
-                if (error) setError("");
-              }}
+              onChange={enterCode}
             />
             {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
             {problem}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
               <button type="submit" disabled={!!busy} className={primary}>{busy === "verify" ? "Checking…" : "Sign in"}</button>
-              <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy} className="text-sm text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline">
-                {busy === "resend" ? "Sending…" : "Send a new code"}
+              {navigator.clipboard?.readText && (
+                <button type="button" onClick={pasteCode} disabled={!!busy} className={quiet}>Paste code</button>
+              )}
+              <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy || wait > 0} className="text-sm tabular-nums text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline disabled:pointer-events-none disabled:text-slate-400">
+                {busy === "resend" ? "Sending…" : wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
               </button>
               {back}
             </div>
