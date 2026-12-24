@@ -1,15 +1,37 @@
-import { prettyName } from "./format";
+import { countOf, fmtNumber, prettyName } from "./format";
 
 const MONEY = /amount|revenue|sales|total|income|profit|price|paid|cost|value/i;
+
+const n = (x) => fmtNumber(x);
+
+function moved(top) {
+  if (!top) return undefined;
+  const { label, first_half: a, second_half: b } = top;
+  return `${label} changed the most, from ${countOf(a, "row")} to ${n(b)}.`;
+}
+
+function busiest({ busiest_weekday: day, weekday_counts: counts = {} }) {
+  const [next] = Object.entries(counts).filter(([d]) => d !== day).sort((a, b) => b[1] - a[1]);
+  return counts[day] && next ? `It has ${countOf(counts[day], "row")}. ${next[0]} is next with ${n(next[1])}.` : undefined;
+}
+
+/** "Yes. Card is 1,046, Online is 620.": from each group's own total. */
+export function answerFrom(data, { baseline, current }) {
+  const of = (label) => data?.drivers?.find((d) => d.label === label)?.value;
+  const a = of(baseline), b = of(current);
+  if (typeof a !== "number" || typeof b !== "number") return undefined;
+  return `${b > a ? "Yes" : b < a ? "No" : "They are the same"}. ${current} is ${n(b)}, ${baseline} is ${n(a)}.`;
+}
 
 /** What to look into next, worked out from the findings. Every question here is one the
  *  app can answer, and `open` says where:
  *    { proof: insightId }   the rows behind a finding
  *    { compare: {...} }     Compare, already set up
- *    { fix: true }          the clean-up window */
+ *    { fix: true }          the clean-up window
+ *  `answer` is the short answer, when the findings already hold it. */
 export function nextSteps(report, columns = []) {
   const steps = [];
-  const add = (icon, question, action, open) => steps.push({ icon, question, action, open });
+  const add = (icon, question, action, open, answer) => steps.push({ icon, question, action, open, answer });
   const found = (report?.insights ?? []).filter((i) => !i.is_limitation && i.category !== "top_insights");
   const numbers = report?.insights?.find((i) => i.id === "executive_summary")?.supporting_metrics?.numeric_columns ?? [];
   const money = numbers.find((n) => MONEY.test(n));
@@ -18,11 +40,12 @@ export function nextSteps(report, columns = []) {
     if (id === "what_changed" && m.dimension) {
       add("compare", `How did each ${prettyName(m.dimension)} change in the second half?`, "Compare them", {
         compare: { mode: "time", dateColumn: m.date_column, breakdown: m.dimension },
-      });
+      }, moved(m.top_movers?.[0]));
     } else if (id.startsWith("anomaly_") && m.outlier_count > 0) {
       add("sort", m.outlier_count === 1
         ? `Is the odd ${prettyName(m.column)} value a mistake?`
-        : `Are the ${m.outlier_count} odd ${prettyName(m.column)} values mistakes?`, "See the rows", { proof: id });
+        : `Are the ${m.outlier_count} odd ${prettyName(m.column)} values mistakes?`, "See the rows", { proof: id },
+        m.q1 === undefined ? undefined : `${m.outlier_count === 1 ? `It is ${n(m.max_outlier)}` : `They go from ${n(m.min_outlier)} to ${n(m.max_outlier)}`}. Most are between ${n(m.q1)} and ${n(m.q3)}.`);
     } else if (id.startsWith("concentration_") && m.runner_up) {
       add("compare", money
         ? `Is the total ${prettyName(money)} higher for ${m.dominant_value} than for ${m.runner_up}?`
@@ -30,7 +53,7 @@ export function nextSteps(report, columns = []) {
         compare: { mode: "filter", column: m.column, baseline: m.runner_up, current: m.dominant_value, metric: money },
       });
     } else if (id === "time_pattern" && m.busiest_weekday) {
-      add("date", `What happens on a ${m.busiest_weekday}?`, "See the rows", { proof: id });
+      add("date", `What happens on a ${m.busiest_weekday}?`, "See the rows", { proof: id }, busiest(m));
     } else if (id.startsWith("correlation") && /moderate|strong/.test(m.strength) && m.pair) {
       add("table", `When ${prettyName(m.pair[0])} goes up, does ${prettyName(m.pair[1])} ${m.pearson_r < 0 ? "go down" : "go up too"}?`, "See the rows", { proof: id });
     } else if (id === "missing_data" && m.worst_column) {
@@ -38,7 +61,7 @@ export function nextSteps(report, columns = []) {
     }
   }
   const repeats = report?.data_quality?.duplicate_rows ?? 0;
-  if (repeats > 0) add("copy", repeats === 1 ? "Should the repeated row be removed?" : `Should the ${repeats} repeated rows be removed?`, "Fix it", { fix: true });
+  if (repeats > 0) add("copy", repeats === 1 ? "Should the repeated row be removed?" : `Should the ${repeats} repeated rows be removed?`, "Fix it", { fix: true }, repeats === 1 ? "One row is in the file twice." : "These rows are copies of others.");
 
   // Two of a kind are enough: a file with ten text columns shouldn't fill this with pairs.
   const seen = {};

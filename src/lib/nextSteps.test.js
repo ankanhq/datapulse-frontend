@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { nextSteps } from "./nextSteps";
+import { answerFrom, nextSteps } from "./nextSteps";
 
 const finding = (id, supporting_metrics, more) => ({ id, category: "x", is_limitation: false, supporting_metrics, ...more });
 const summary = finding("executive_summary", { numeric_columns: ["order", "amount"] });
@@ -28,4 +28,12 @@ test("a link too weak to mean anything raises no question, and copies of a findi
     finding("top_insight_1", { outlier_count: 2 }, { category: "top_insights" }),
     finding("missing_data", {}, { is_limitation: true })] })).toEqual([]);
   expect(nextSteps(undefined)).toEqual([]);
+});
+
+test("the short answer says yes only when it is yes", () => {
+  const data = { drivers: [{ label: "Card", value: 1046.5 }, { label: "Online", value: 620 }, { label: "Cash", value: 1046.5 }] };
+  expect(answerFrom(data, { current: "Card", baseline: "Online" })).toBe("Yes. Card is 1,046.5, Online is 620.");
+  expect(answerFrom(data, { current: "Online", baseline: "Card" })).toMatch(/^No\./);
+  expect(answerFrom(data, { current: "Card", baseline: "Cash" })).toMatch(/^They are the same\./);
+  expect(answerFrom(data, { current: "Card", baseline: "Gone" })).toBeUndefined();
 });

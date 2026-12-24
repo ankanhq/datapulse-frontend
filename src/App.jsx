@@ -168,7 +168,8 @@ export default function App({ user = null, onSignOut = null }) {
   }
 
   // A question under the findings: open the place that answers it.
-  function openStep({ question, open: { compare, fix } }) {
+  function openStep({ question, open: { compare, fix, proof } }) {
+    if (proof) openInsight(proof);
     if (compare) {
       setCompareStart({ ...compare, question });
       openView("compare");
@@ -255,7 +256,7 @@ export default function App({ user = null, onSignOut = null }) {
       <div>
         <div className="min-w-0">
           <Suspense fallback={<Spinner label="Loading…" />}>
-            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} fixAsked={fixAsked} />)}
+            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} onOpenStep={openStep} fixAsked={fixAsked} />)}
             {pane(
               "evidence",
               <EvidenceMode

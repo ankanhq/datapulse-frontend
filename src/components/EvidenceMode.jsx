@@ -446,7 +446,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
 
           <QuietChecks items={quiet} />
 
-          <NextSteps steps={nextSteps(data, dataset.columns)} onOpen={openStep} />
+          <NextSteps id="questions" steps={nextSteps(data, dataset.columns)} datasetId={dataset.dataset_id} onOpen={openStep} />
         </>
       ) : null}
 
