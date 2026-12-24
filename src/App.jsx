@@ -194,6 +194,7 @@ export default function App({ user = null, onSignOut = null }) {
               ? `, refreshed ${timeAgo(dataset.last_refreshed_at)}`
               : ""}
           </p>
+          {dataset.notes?.length > 0 && <p className="mt-0.5 text-sm text-slate-400">{dataset.notes.join(". ")}.</p>}
           {refreshError && <p role="alert" className="mt-1 text-sm text-red-300">{refreshError}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
