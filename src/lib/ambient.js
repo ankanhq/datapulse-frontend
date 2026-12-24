@@ -16,8 +16,8 @@ void main(){
  // Brightest near the surface, at the top of the page, and faint where people read.
  float k=net(p*4.6)*mix(1.,.16,smoothstep(0.,.75,down));
  float beam=pow(max(0.,1.-abs((q.x-.72)+down*.35)*1.5),2.)*(1.-smoothstep(0.,.9,down));
- vec3 c=mix(vec3(.9,.95,1.),vec3(.05,.08,.1),L); // silver on black, a soft shade on white
- float a=mix(k*.15+beam*.10,k*.045+beam*.03,L);
+ vec3 c=mix(vec3(.25,.78,1.),vec3(1.),L);
+ float a=mix(k*.26+beam*.16,k*.72+beam*.45,L);
  gl_FragColor=vec4(c*a,a);}`;
 
 export function startAmbient(canvas, { still }) {

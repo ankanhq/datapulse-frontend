@@ -17,7 +17,8 @@ const SOFT = "#52636b";
 const FAINT = "#83929a";
 const LINE = "#e3e8ea";
 const TRACK = "#eef1f2";
-const PART = "#b9c3c8";
+const BAR = "#0f68a2"; // the app's water blue
+const PART = "#b5cddd";
 const MARKER = "#ffd84d";
 const MARKER_TINT = "#fff7d6";
 const DOT = "#12a594"; // the logo's one coloured dot
@@ -327,7 +328,7 @@ export async function downloadReport({ datasetName, summary, insights, getChart,
       bars.forEach((b, i) => {
         if (b.value <= 0) return;
         const bh = Math.max((b.value / max) * h, 1);
-        box(M + i * step + (step - bw) / 2, base - bh, bw, bh, i === peak ? MARKER : b.part ? PART : INK, Math.min(1.5, bw / 3, bh / 2));
+        box(M + i * step + (step - bw) / 2, base - bh, bw, bh, i === peak ? MARKER : b.part ? PART : BAR, Math.min(1.5, bw / 3, bh / 2));
       });
       rule(base, FAINT);
       const said = `${unit === "week" ? "Week of " : ""}${pretty(bars[peak].t)}: ${whole(max)}`;
@@ -368,7 +369,7 @@ export async function downloadReport({ datasetName, summary, insights, getChart,
         text(clip(r.name, cw - width(v, 9.5, "bold") - 12, 9.5), x, gy, { size: 9.5, color: r.rest ? SOFT : INK });
         text(v, x + cw, gy, { size: 9.5, weight: "bold", align: "right" });
         box(x, gy + 5.5, cw, 3, TRACK, 1.5);
-        box(x, gy + 5.5, Math.max((r.value / max) * cw, 3), 3, r.rest ? PART : INK, 1.5);
+        box(x, gy + 5.5, Math.max((r.value / max) * cw, 3), 3, r.rest ? PART : BAR, 1.5);
         gy += 25;
       }
     });
