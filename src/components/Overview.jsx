@@ -9,6 +9,8 @@ import { tilt } from "../lib/tilt";
 import CountUp from "./CountUp";
 import SheetSlice from "./SheetSlice";
 import FixIt from "./FixIt";
+import NextSteps from "./NextSteps";
+import { nextSteps } from "../lib/nextSteps";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
@@ -71,7 +73,19 @@ function StandsOut({ dataset, onOpenInsight }) {
   );
 }
 
-export default function Overview({ dataset, onOpenInsight }) {
+/** The first few questions. The clean-up one is left out: its card is right above. */
+function Questions({ dataset, onOpenStep }) {
+  const { data } = useQuery({
+    queryKey: ["insights", dataset.dataset_id, "founder", null],
+    queryFn: () => fetchInsights(dataset.dataset_id, { mode: "founder" }),
+    placeholderData: undefined,
+    retry: 1,
+  });
+  const steps = nextSteps(data, dataset.columns).filter((s) => !s.open.fix).slice(0, 3);
+  return <NextSteps steps={steps} datasetId={dataset.dataset_id} onOpen={onOpenStep} />;
+}
+
+export default function Overview({ dataset, onOpenInsight, onOpenStep, fixAsked }) {
   const { dataset_id: datasetId, columns } = dataset;
   // Trends are usually the most useful first look, so start on a date column.
   const [column, setColumn] = useState(
@@ -92,7 +106,8 @@ export default function Overview({ dataset, onOpenInsight }) {
   return (
     <div className="space-y-5">
       <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
-      <FixIt dataset={dataset} />
+      <FixIt dataset={dataset} asked={fixAsked} />
+      <Questions dataset={dataset} onOpenStep={onOpenStep} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}

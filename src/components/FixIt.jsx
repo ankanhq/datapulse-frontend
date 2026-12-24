@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { downloadClean, fetchProblems } from "../api";
 import { buildFixes, cleanFileName, isFixed, typedValues } from "../lib/fixes";
@@ -127,7 +127,7 @@ function Problem({ problem: p, choice, columns, onChange }) {
 
 /** Fix it: shows what looks wrong in the file, lets the owner decide, and gives
  *  them a clean copy. Nothing changes the file that is open or the original. */
-export default function FixIt({ dataset }) {
+export default function FixIt({ dataset, asked = 0 }) {
   const dialog = useRef(null);
   const [choices, setChoices] = useState({});
   const [busy, setBusy] = useState(false);
@@ -139,6 +139,9 @@ export default function FixIt({ dataset }) {
     retry: 1,
   });
   const problems = data?.problems ?? [];
+  useEffect(() => {
+    if (asked && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [asked]);
   if (problems.length === 0) return null; // nothing wrong, or it didn't load: the rest still works
 
   const fixed = problems.filter((p) => isFixed(choices[p.id])).length;

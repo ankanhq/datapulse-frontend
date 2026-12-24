@@ -6,6 +6,8 @@ import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
 import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
+import NextSteps from "./NextSteps";
+import { nextSteps } from "../lib/nextSteps";
 import { InsightVisual, prefersReducedMotion } from "./evidenceVisuals";
 import { cleanTitle, sortInsights, splitTakeaway } from "./keyTakeaways";
 import Strength, { QuietChecks } from "./Strength";
@@ -254,7 +256,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
   );
 }
 
-export default function EvidenceMode({ dataset, filters = [], filtersParam, focusInsight = null, onHighlightInTable }) {
+export default function EvidenceMode({ dataset, filters = [], filtersParam, focusInsight = null, onHighlightInTable, onOpenStep }) {
   const [mode, setMode] = useState("founder");
   const [drawerInsight, setDrawerInsight] = useState(null);
   const [shareBusy, setShareBusy] = useState(false);
@@ -279,6 +281,12 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
       .getElementById(`insight-${focusInsight}`)
       ?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }, [focusInsight, data]);
+
+  function openStep(step) {
+    const { open } = step;
+    if (open.proof) setDrawerInsight(data.insights.find((i) => i.id === open.proof));
+    else onOpenStep(step);
+  }
 
   function handleHighlight(rowIds, label) {
     setDrawerInsight(null);
@@ -438,19 +446,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
 
           <QuietChecks items={quiet} />
 
-          {data.follow_up_questions?.length > 0 && (
-            <div className="rounded-2xl bg-slate-950/50 p-4 sm:p-5">
-              <h3 className="text-base font-semibold text-slate-100">Questions to ask next</h3>
-              <ul className="mt-3 space-y-2">
-                {data.follow_up_questions.map((q, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pulse-400" />
-                    <span>{q}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <NextSteps id="questions" steps={nextSteps(data, dataset.columns)} datasetId={dataset.dataset_id} onOpen={openStep} />
         </>
       ) : null}
 

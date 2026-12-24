@@ -37,6 +37,20 @@ export const supabase = createClient(url || "http://localhost", anonKey || "publ
   },
 });
 
+/** Why the last sign-in didn't work, in plain words, for the front page to show once. */
+let signInProblem = "";
+export function takeSignInProblem() {
+  const said = signInProblem;
+  signInProblem = "";
+  return said;
+}
+function explain(code, error) {
+  if (error === "access_denied" && !code) return "You closed the sign-in. Pick a way to sign in when you're ready.";
+  if (code === "otp_expired") return "That sign-in link has expired. Ask for a new one below.";
+  // bad_oauth_state and friends: left waiting too long, Back was pressed, or two tabs.
+  return "That sign-in didn't finish. It may have waited too long, or been opened twice. Please try again.";
+}
+
 /**
  * Resolve any OAuth callback before the app (and its router) render.
  *
@@ -50,16 +64,19 @@ export async function ensureAuthReady() {
   const search = new URLSearchParams(loc.search);
   const hadCode = search.has("code");
   const hadHashToken = loc.hash.includes("access_token");
-  const hadError = search.has("error");
+  const hash = new URLSearchParams(loc.hash.slice(1)); // email links put their errors here
+  const from = [search, hash].find((p) => p.has("error") || p.has("error_code"));
+  const hadError = !!from;
 
   const { data } = await supabase.auth.getSession();
 
   if (hadCode || hadHashToken || hadError) {
-    ["code", "state", "error", "error_description", "provider_token", "refresh_token"].forEach(
+    if (from && !data?.session) signInProblem = explain(from.get("error_code"), from.get("error"));
+    ["code", "state", "error", "error_code", "error_description", "provider_token", "refresh_token"].forEach(
       (k) => search.delete(k)
     );
     const qs = search.toString();
-    const cleanUrl = loc.pathname + (qs ? `?${qs}` : "") + (hadHashToken ? "" : loc.hash);
+    const cleanUrl = loc.pathname + (qs ? `?${qs}` : "") + (hadHashToken || from === hash ? "" : loc.hash);
     window.history.replaceState({}, document.title, cleanUrl);
   }
   return data?.session ?? null;

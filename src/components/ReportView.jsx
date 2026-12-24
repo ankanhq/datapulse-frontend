@@ -1,3 +1,5 @@
+import NextSteps from "./NextSteps";
+import { nextSteps } from "../lib/nextSteps";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchReport } from "../api";
@@ -147,19 +149,7 @@ export default function ReportView({ token }) {
 
       <QuietChecks items={quiet} />
 
-      {report.follow_up_questions?.length > 0 && (
-        <div className="rounded-2xl bg-slate-950/50 p-5">
-          <h3 className="text-base font-semibold text-slate-100">Questions to ask next</h3>
-          <ul className="mt-3 space-y-2">
-            {report.follow_up_questions.map((q, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pulse-400" />
-                <span>{q}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <NextSteps steps={nextSteps(report)} />
     </div>
   );
 }

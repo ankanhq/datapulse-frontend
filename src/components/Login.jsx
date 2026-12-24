@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase, AUTH_REDIRECT_TO } from "../supabase";
+import { supabase, AUTH_REDIRECT_TO, takeSignInProblem } from "../supabase";
 import WaterFront from "./WaterFront";
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
@@ -71,11 +71,15 @@ function MailIcon() {
   );
 }
 
+// Kept outside, so that drawing the page twice doesn't lose the message.
+let shown;
+const firstProblem = () => (shown ??= takeSignInProblem());
+
 export default function Login() {
   // "options" → the four ways in · "email" → address entry · "sent" → check inbox
   const [view, setView] = useState("options");
   const [busy, setBusy] = useState(null); // "google" | "github" | "email" | "guest" | "resend"
-  const [error, setError] = useState("");
+  const [error, setError] = useState(firstProblem);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
