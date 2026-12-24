@@ -4,7 +4,7 @@ import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
 import BubbleStory from "./BubbleStory";
 import CodeInput from "./CodeInput";
-import { RESEND_WAIT, secondsLeft, waitFromError } from "../lib/signInCode";
+import { RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
 
 // Sign-in: what Rowmira does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -165,6 +165,24 @@ export default function Login() {
     } finally {
       setBusy(null);
     }
+  }
+
+  /** One tap instead of a long press, which is fiddly on a phone. */
+  async function pasteCode() {
+    setNotice("");
+    let found = "";
+    try {
+      found = readCode(await navigator.clipboard.readText());
+    } catch {
+      setError("Your browser didn't allow pasting. Press and hold the boxes, then choose Paste.");
+      return;
+    }
+    if (found.length < 6) {
+      setError("No code found in what you copied. Copy the number from the email, then try again.");
+      return;
+    }
+    setError("");
+    setCode(found);
   }
 
   /** Verify the emailed code. The magic link in the same email still works. */
@@ -331,6 +349,9 @@ export default function Login() {
             {problem}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
               <button type="submit" disabled={!!busy} className={primary}>{busy === "verify" ? "Checking…" : "Sign in"}</button>
+              {navigator.clipboard?.readText && (
+                <button type="button" onClick={pasteCode} disabled={!!busy} className={quiet}>Paste code</button>
+              )}
               <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy || wait > 0} className="text-sm tabular-nums text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline disabled:pointer-events-none disabled:text-slate-400">
                 {busy === "resend" ? "Sending…" : wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
               </button>
