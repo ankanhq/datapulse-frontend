@@ -16,10 +16,11 @@ export default function AdminButton({ user }) {
   return (
     <a
       href="/admin"
-      className="flex h-10 items-center gap-2 rounded-full bg-slate-800 px-2.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 sm:px-4"
+      className="chip sm:pr-4"
+      aria-label="Admin"
     >
-      <span className="hidden sm:inline"><Icon name="overview" /></span>
-      Admin
+      <span className="chip-tile bg-pulse-500/15 text-pulse-300"><Icon name="overview" className="h-[18px] w-[18px]" /></span>
+      <span className="hidden sm:inline">Admin</span>
     </a>
   );
 }

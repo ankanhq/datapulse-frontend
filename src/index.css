@@ -164,6 +164,18 @@
     border: 1px solid var(--edge);
     box-shadow: inset 0 1px 0 var(--rim-top), var(--float);
   }
+  /* The two boxes at the top right. Same glass as a panel; what sits inside has a corner
+     that follows the box's own corner. */
+  .chip {
+    @apply flex h-11 items-center gap-2.5 rounded-[15px] p-1 text-sm font-medium text-slate-100;
+    background: rgb(var(--slate-900) / var(--pane));
+    border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--rim-top), 0 6px 16px -10px rgb(6 40 62 / 0.45);
+    transition: transform 0.25s cubic-bezier(0.34, 1.6, 0.5, 1), background-color 0.2s;
+  }
+  .chip:hover, .chip[aria-expanded="true"] { background: rgb(var(--slate-800)); }
+  .chip:active { transform: scale(0.97); }
+  .chip-tile { @apply flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden; border-radius: 10px; }
   dialog.panel { background: rgb(var(--slate-900)); }
   dialog.panel::backdrop { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .btn {
