@@ -18,6 +18,7 @@ export function fmtSigned(value, agg) {
 export function pct(delta, baseline) {
   const base = Number(baseline) || 0;
   if (!base) return "New";
+  if (Number(delta) === 0) return "0%";
   return `${delta >= 0 ? "+" : ""}${((delta / Math.abs(base)) * 100).toFixed(1)}%`;
 }
 

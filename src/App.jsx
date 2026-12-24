@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Layout from "./components/Layout";
 import UploadLanding from "./components/UploadLanding";
@@ -108,7 +108,26 @@ export default function App({ user = null, onSignOut = null }) {
   const [refreshError, setRefreshError] = useState("");
   const [savingAuto, setSavingAuto] = useState(false);
 
+  // The browser's Back button steps back through what was opened here, instead of
+  // leaving for whatever page came before Rowmira (often a used-up sign-in page).
+  const lastDataset = useRef(null);
+  useEffect(() => {
+    const goBack = ({ state }) => {
+      if (state?.view && lastDataset.current?.dataset_id === state.dataset) {
+        setDataset((d) => d ?? lastDataset.current);
+        showView(state.view);
+      } else setDataset(null);
+    };
+    window.addEventListener("popstate", goBack);
+    return () => window.removeEventListener("popstate", goBack);
+  }, []);
+
   function openView(id) {
+    if (id !== view) window.history.pushState({ view: id, dataset: dataset?.dataset_id }, "");
+    showView(id);
+  }
+
+  function showView(id) {
     setVisited((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
     setView(id);
     if (id !== "evidence") setFocusInsight(null);
@@ -117,13 +136,20 @@ export default function App({ user = null, onSignOut = null }) {
 
   function loadDataset(ds) {
     setDataset(ds);
+    lastDataset.current = ds;
+    window.history.pushState({ view: "overview", dataset: ds.dataset_id }, "");
     setFilters([]);
     setHighlight(null);
     setCompareStart(null);
     setFixAsked(0);
     setRefreshError("");
     setVisited(new Set(["overview"]));
-    openView("overview");
+    showView("overview");
+  }
+
+  function closeFile() {
+    window.history.pushState({}, "");
+    setDataset(null);
   }
 
   async function handleRefresh() {
@@ -242,7 +268,7 @@ export default function App({ user = null, onSignOut = null }) {
               </button>
             </>
           )}
-          <button type="button" onClick={() => setDataset(null)} className="btn">
+          <button type="button" onClick={closeFile} className="btn">
             <Icon name="plus" />
             Open another file
           </button>

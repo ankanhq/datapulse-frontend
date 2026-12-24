@@ -70,7 +70,8 @@ function Preview({ datasetId, col, total }) {
 function describe(col) {
   if (col.type === "number") return `${fmtNumber(col.min)} to ${fmtNumber(col.max)}, average ${fmtNumber(col.avg)}`;
   if (col.type === "date") return `${fmtDate(col.min)} to ${fmtDate(col.max)}`;
-  return `${fmtNumber(col.distinct)} different value${col.distinct === 1 ? "" : "s"}`;
+  if (col.distinct === 1) return "The same in every row that has one";
+  return `${fmtNumber(col.distinct)} different values`;
 }
 
 export default function ColumnProfiles({ datasetId, summary, selected, onSelect }) {

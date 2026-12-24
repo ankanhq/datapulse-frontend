@@ -149,7 +149,7 @@ export default function ReportView({ token }) {
 
       <QuietChecks items={quiet} />
 
-      <NextSteps steps={nextSteps(report)} />
+      <NextSteps steps={nextSteps(report).filter((s) => s.answer)} />
     </div>
   );
 }

@@ -175,12 +175,18 @@ async function copyText(text) {
 function StatCard({ label, value, tone = "default" }) {
   const toneClass = tone === "good" ? "text-emerald-300" : tone === "bad" ? "text-orange-300" : "text-slate-50";
   return (
-    <div className="panel p-5">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 font-display text-3xl font-semibold tracking-tight ${toneClass}`}>{value}</p>
+    <div className="panel min-w-0 p-4 sm:p-5">
+      <p className="truncate text-xs text-slate-500" title={label}>{label}</p>
+      <p className={`mt-1 font-display font-semibold tracking-tight ${String(value).length > 8 ? "text-xl sm:text-3xl" : "text-3xl"} ${toneClass}`}>{value}</p>
     </div>
   );
 }
+
+/** A total for a card. Cents mean nothing next to hundreds of thousands. */
+const big = (v, agg) => fmt(v, agg === "count" || Math.abs(v) >= 100_000 ? 0 : 2);
+
+/** Whether a column puts rows into groups, rather than naming each one. */
+const makesGroups = (c, summary) => c.distinct > 1 && c.distinct * 2 <= summary.total_rows;
 
 export default function CompareMode({ dataset, columns, start = null, onBack }) {
   const dateColumns = useMemo(() => columns.filter((c) => c.type === "date"), [columns]);
@@ -205,7 +211,13 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   const [compareColumn, setCompareColumn] = useState(segmentColumns[0]?.name || "");
   // Two shops can't be broken down by shop: every other shop would be nothing.
   const breakdowns = dimensionColumns.filter((c) => mode !== "filter" || dimensionColumns.length < 2 || c.name !== compareColumn);
-  const dimensionColumn = breakdowns.some((c) => c.name === breakdown) ? breakdown : breakdowns[0]?.name || "";
+  const summaryQuery = useQuery({
+    queryKey: ["summary", dataset.dataset_id],
+    queryFn: () => fetchSummary(dataset.dataset_id),
+  });
+  const summary = summaryQuery.data;
+  const grouping = breakdowns.find((c) => summary?.columns.some((x) => x.name === c.name && makesGroups(x, summary)));
+  const dimensionColumn = breakdowns.some((c) => c.name === breakdown) ? breakdown : (grouping ?? breakdowns[0])?.name || "";
   const [baselineValue, setBaselineValue] = useState("");
   const [currentValue, setCurrentValue] = useState("");
   const [baselineStart, setBaselineStart] = useState("");
@@ -218,11 +230,6 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   const [peerWarning, setPeerWarning] = useState(null); // { expected, missing, extra } | null
   const [exportBusy, setExportBusy] = useState(null); // "summary" | "chart" | null
   const [exportMsg, setExportMsg] = useState(null); // { kind, msg } | null
-
-  const summaryQuery = useQuery({
-    queryKey: ["summary", dataset.dataset_id],
-    queryFn: () => fetchSummary(dataset.dataset_id),
-  });
 
   // Opened by a question under the findings: set up exactly what it asks.
   const asked = useRef(null);
@@ -243,12 +250,12 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   // Start on a column that forms real groups. The first text column is often an
   // order number or email, which is different on every row.
   useEffect(() => {
-    const sum = summaryQuery.data;
-    const group = sum?.columns.find((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= sum.total_rows);
+    const sum = summary;
+    const group = sum?.columns.find((c) => c.type === "text" && c.distinct <= 20 && makesGroups(c, sum)) ?? sum?.columns.find((c) => c.type === "text" && makesGroups(c, sum));
     if (!group || asked.current) return;
     setBreakdown((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
     setCompareColumn((cur) => (cur === segmentColumns[0]?.name ? group.name : cur));
-  }, [summaryQuery.data, dimensionColumns, segmentColumns]);
+  }, [summary, dimensionColumns, segmentColumns]);
 
   const defaults = useMemo(
     () => splitDateRange(summaryQuery.data, dateColumn),
@@ -531,17 +538,21 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
                     The other file
                   </label>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <label className="btn-primary cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-pulse-400">
                     <input
                       id="compare-file"
                       type="file"
                       accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                       onChange={(e) => handlePeerUpload(e.target.files?.[0])}
-                      className="block text-sm text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-pulse-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-accent-ink hover:file:bg-pulse-600"
+                      aria-label="The other file"
+                      className="peer sr-only"
                     />
+                      Choose a file
+                    </label>
                     {peerBusy && <Spinner label="Opening the file…" />}
                     {peerDataset && <span className="text-sm text-emerald-300">{peerDataset.name} loaded</span>}
                   </div>
-                  {peerError && <p className="mt-2 text-sm text-red-400">{peerError}</p>}
+                  {peerError && <p role="alert" className="mt-2 text-sm text-red-300">{peerError}</p>}
                   {peerWarning && !missing.length && (
                     <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
                       <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
@@ -575,14 +586,14 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
           {canCompare && !error && ready && (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatCard label={names[0]} value={fmt(comparison.baseTotal, agg === "count" ? 0 : 2)} />
-                <StatCard label={names[1]} value={fmt(comparison.currentTotal, agg === "count" ? 0 : 2)} />
+                <StatCard label={names[0]} value={big(comparison.baseTotal, agg)} />
+                <StatCard label={names[1]} value={big(comparison.currentTotal, agg)} />
                 <StatCard label="Difference" value={fmtSigned(comparison.delta, agg)} tone={deltaTone} />
                 <StatCard label="Change" value={pct(comparison.delta, comparison.baseTotal)} tone={deltaTone} />
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-                <div className="panel p-5">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+                <div className="panel min-w-0 p-5">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <h3 className="font-semibold text-slate-100">{seriesData ? "Over time" : "Change by group"}</h3>
                   </div>
@@ -591,7 +602,7 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
                   </div>
                 </div>
 
-                <div className="space-y-4">
+                <div className="min-w-0 space-y-4">
                   <div className="panel p-5">
                     <h3 className="font-semibold text-slate-100">{over ? "What moved it" : "Where they differ"}</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-300">{comparison.narrative}</p>

@@ -345,14 +345,14 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       )}
 
       {error && !(mode === "url" && privateSheet) && (
-        <div className="mt-4 rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">
+        <div role="alert" className="mt-4 rounded-2xl border border-red-900 bg-red-950/40 p-4 text-sm text-red-300">
           <p>{error}</p>
           {retryAction && (
             <button
               type="button"
               onClick={retryAction}
               disabled={!!busy}
-              className="mt-3 inline-flex items-center gap-2 rounded-md border border-red-700/70 bg-red-900/40 px-3 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn mt-3"
             >
               Try again
             </button>

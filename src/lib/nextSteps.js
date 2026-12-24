@@ -2,7 +2,7 @@ import { countOf, fmtNumber, prettyName } from "./format";
 
 const MONEY = /amount|revenue|sales|total|income|profit|price|paid|cost|value/i;
 
-const n = (x) => fmtNumber(x);
+const n = (x) => fmtNumber(x, Math.abs(x) >= 100_000 ? 0 : 2);
 
 function moved(top) {
   if (!top) return undefined;
@@ -48,16 +48,16 @@ export function nextSteps(report, columns = []) {
         m.q1 === undefined ? undefined : `${m.outlier_count === 1 ? `It is ${n(m.max_outlier)}` : `They go from ${n(m.min_outlier)} to ${n(m.max_outlier)}`}. Most are between ${n(m.q1)} and ${n(m.q3)}.`);
     } else if (id.startsWith("concentration_") && m.runner_up) {
       add("compare", money
-        ? `Is the total ${prettyName(money)} higher for ${m.dominant_value} than for ${m.runner_up}?`
+        ? `Is the total ${prettyName(money).replace(/^total\s+/i, "")} higher for ${m.dominant_value} than for ${m.runner_up}?`
         : `How does ${m.dominant_value} compare with ${m.runner_up}?`, "Compare them", {
         compare: { mode: "filter", column: m.column, baseline: m.runner_up, current: m.dominant_value, metric: money },
-      });
+      }, money || !m.count ? undefined : `${m.dominant_value} has ${countOf(m.count, "row")}, ${m.runner_up} has ${n(m.runner_up_count)}.`);
     } else if (id === "time_pattern" && m.busiest_weekday) {
       add("date", `What happens on a ${m.busiest_weekday}?`, "See the rows", { proof: id }, busiest(m));
     } else if (id.startsWith("correlation") && /moderate|strong/.test(m.strength) && m.pair) {
       add("table", `When ${prettyName(m.pair[0])} goes up, does ${prettyName(m.pair[1])} ${m.pearson_r < 0 ? "go down" : "go up too"}?`, "See the rows", { proof: id });
     } else if (id === "missing_data" && m.worst_column) {
-      add("evidence", `Which rows have no ${prettyName(m.worst_column)}?`, "Fix it", { fix: true });
+      add("evidence", `Which rows have no ${prettyName(m.worst_column)}?`, "Fix it", { fix: true }, m.worst_missing_pct ? `${n(Math.round(m.worst_missing_pct))}% of them have a blank there.` : undefined);
     }
   }
   const repeats = report?.data_quality?.duplicate_rows ?? 0;
