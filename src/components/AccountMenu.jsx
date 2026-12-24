@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { deleteAccount } from "../api";
 import { supabase } from "../supabase";
+import Icon from "./icons";
+import Avatar, { rememberPicture, usePicture } from "./Avatar";
 
-// Header account control: shows the signed-in email with a dropdown that offers
-// "Sign out" and the GDPR "Delete my account and data" action. Deletion asks for
+const ProfileEditor = lazy(() => import("./ProfileEditor"));
+
+// Header account control: the picture and name, with a dropdown that offers
+// "Edit profile", "Sign out" and the GDPR "Delete my account and data" action. Deletion asks for
 // an explicit "Are you sure? This can't be undone" confirmation, calls the
 // backend to purge the user's datasets/reports/account, then signs out.
 export default function AccountMenu({ user, onSignOut }) {
@@ -12,8 +16,7 @@ export default function AccountMenu({ user, onSignOut }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [username, setUsername] = useState("");
-  const [savingName, setSavingName] = useState(false);
+  const picture = usePicture(user?.id);
   const ref = useRef(null);
 
   // Close the menu on outside click / Escape.
@@ -33,15 +36,15 @@ export default function AccountMenu({ user, onSignOut }) {
   }, []);
 
   function close() {
-    if (busy || savingName) return; // don't yank the menu out mid-write
+    if (busy) return; // don't yank the menu out mid-write
     setOpen(false);
     setConfirming(false);
-    setEditing(false);
     setError("");
   }
 
   async function handleSignOut() {
     close();
+    rememberPicture(user?.id, null); // the next person on this computer shouldn't see it
     if (onSignOut) onSignOut();
   }
 
@@ -50,6 +53,7 @@ export default function AccountMenu({ user, onSignOut }) {
     setError("");
     try {
       await deleteAccount();
+      rememberPicture(user?.id, null);
       // Data + account are gone; sign out locally so AuthGate returns to Login.
       await supabase.auth.signOut();
       if (onSignOut) onSignOut();
@@ -59,27 +63,9 @@ export default function AccountMenu({ user, onSignOut }) {
     }
   }
 
-  /** Persist the chosen name onto the Supabase user's metadata. */
-  async function saveUsername() {
-    const name = username.trim();
-    if (!name) {
-      setError("Enter a username.");
-      return;
-    }
-    setSavingName(true);
-    setError("");
-    try {
-      const { error: err } = await supabase.auth.updateUser({ data: { username: name } });
-      if (err) throw err;
-      setEditing(false); // AuthGate's onAuthStateChange (USER_UPDATED) refreshes the header
-    } catch (err) {
-      // A 5xx surfaces as a retryable fetch error whose message is the literal
-      // "{}", which is truthy and would be shown to the user as-is.
-      const msg = err?.message;
-      setError(!msg || msg === "{}" ? "Could not save your username." : msg);
-    } finally {
-      setSavingName(false);
-    }
+  function editProfile() {
+    close();
+    setEditing(true);
   }
 
   // Anonymous sessions have no email — name them plainly rather than rendering
@@ -97,13 +83,11 @@ export default function AccountMenu({ user, onSignOut }) {
       <button
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex items-center gap-2 rounded-full bg-slate-800 py-1.5 pl-1.5 pr-3 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
+        className="flex items-center gap-2 rounded-full bg-slate-800 py-1 pl-1.5 pr-3 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pulse-500/15 text-xs font-semibold uppercase text-pulse-300">
-          {(label || "?").charAt(0)}
-        </span>
+        <Avatar picture={picture} label={label} className="h-8 w-8" />
         <span className="hidden max-w-[32vw] truncate sm:inline" title={label}>
           {label}
         </span>
@@ -117,101 +101,50 @@ export default function AccountMenu({ user, onSignOut }) {
           role="menu"
           className="absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-xl shadow-black/50"
         >
-          <div className="border-b border-slate-800 px-4 py-3">
-            <p className="text-xs text-slate-500">{guest ? "Exploring as" : "Signed in as"}</p>
-            <p className="truncate text-sm text-slate-200" title={label}>{label}</p>
-            {!guest && displayName && user?.email && displayName !== user.email && (
-              <p className="truncate text-xs text-slate-500" title={user.email}>{user.email}</p>
-            )}
-            {guest && (
-              <p className="mt-1 text-xs text-amber-300/90">
-                To keep your files, sign in with the bar at the top of the page.
-              </p>
-            )}
+          <div className="flex items-center gap-3 border-b border-slate-800 p-4">
+            <button type="button" onClick={editProfile} aria-label="Change your picture" className="group relative shrink-0">
+              <Avatar picture={picture} label={label} className="h-14 w-14" />
+              <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-[9px] border-2 border-slate-900 bg-pulse-500 text-accent-ink transition-transform group-hover:scale-110">
+                <Icon name="evidence" className="h-3 w-3" />
+              </span>
+            </button>
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-50" title={label}>{label}</p>
+              {!guest && user?.email && label !== user.email && (
+                <p className="truncate text-sm text-slate-400" title={user.email}>{user.email}</p>
+              )}
+              {guest && <p className="text-sm leading-snug text-slate-400">Sign in at the top of the page to keep your files.</p>}
+            </div>
           </div>
 
           {!confirming ? (
             <div className="p-1.5">
-              {/* Guests have no account to name — the banner asks them to sign in. */}
-              {!guest &&
-                (editing ? (
-                  <form
-                    className="px-1.5 py-1.5"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      saveUsername();
-                    }}
-                  >
-                    <label htmlFor="account-username" className="sr-only">
-                      Username
-                    </label>
-                    <input
-                      id="account-username"
-                      type="text"
-                      maxLength={32}
-                      placeholder="Your name"
-                      value={username}
-                      onChange={(e) => {
-                        setUsername(e.target.value);
-                        if (error) setError("");
-                      }}
-                      className="w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
-                    />
-                    {error && <p className="mt-1.5 text-xs text-red-300">{error}</p>}
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        type="submit"
-                        disabled={savingName}
-                        className="inline-flex flex-1 items-center justify-center rounded-md bg-pulse-500 px-3 py-1.5 text-sm font-medium text-accent-ink transition hover:bg-pulse-600 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {savingName ? "Saving…" : "Save"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={savingName}
-                        onClick={() => {
-                          setEditing(false);
-                          setError("");
-                        }}
-                        className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-60"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setEditing(true);
-                      setUsername(meta.username || "");
-                      setError("");
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-slate-800"
-                  >
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    Edit username
-                  </button>
-                ))}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={editProfile}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-slate-800"
+              >
+                <Icon name="evidence" />
+                {guest ? "Choose a picture" : "Edit profile"}
+              </button>
               <button
                 type="button"
                 role="menuitem"
                 onClick={handleSignOut}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-slate-800"
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-slate-200 transition hover:bg-slate-800"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M16 17l5-5-5-5M21 12H9M12 19H6a2 2 0 01-2-2V7a2 2 0 012-2h6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 Sign out
               </button>
+              <div className="mx-3 my-1.5 border-t border-slate-800" />
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => { setConfirming(true); setError(""); }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-red-300 transition hover:bg-red-500/10"
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-red-300 transition hover:bg-red-500/10"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" strokeLinecap="round" strokeLinejoin="round" />
@@ -223,7 +156,7 @@ export default function AccountMenu({ user, onSignOut }) {
             <div className="p-4">
               <p className="text-sm font-medium text-slate-100">Are you sure? This can't be undone.</p>
               <p className="mt-1 text-xs text-slate-400">
-                This permanently deletes your datasets, saved reports, and account.
+                This deletes your files, saved reports, picture and account for good.
               </p>
               {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
               <div className="mt-3 flex gap-2">
@@ -247,6 +180,11 @@ export default function AccountMenu({ user, onSignOut }) {
             </div>
           )}
         </div>
+      )}
+      {editing && (
+        <Suspense fallback={null}>
+          <ProfileEditor user={user} name={guest ? "" : displayName} picture={picture} onClose={() => setEditing(false)} />
+        </Suspense>
       )}
     </div>
   );
