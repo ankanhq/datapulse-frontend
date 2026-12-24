@@ -70,11 +70,16 @@ async function handle(res, read = (r) => r.json()) {
   return read(res);
 }
 
+// A 25 MB Excel file takes the small server minutes to read, and files queue.
+const BIG_FILE_TIMEOUT_MS = 10 * 60_000;
+export const isBigFile = (bytes) => bytes > 2 * 1024 * 1024;
+
 async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS, read) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let countedSlow = false;
-  const slowTimer = setTimeout(() => {
+  // A big file is slow because it is big, not because the server was asleep.
+  const slowTimer = timeoutMs === BIG_FILE_TIMEOUT_MS ? undefined : setTimeout(() => {
     countedSlow = true;
     slowCount += 1;
     emitSlow();
@@ -90,7 +95,9 @@ async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS, re
   } catch (e) {
     if (e?.name === "AbortError") {
       throw new Error(
-        `Request timed out after ${Math.round(timeoutMs / 1000)} seconds. The backend may be waking up or busy; please retry.`
+        timeoutMs === BIG_FILE_TIMEOUT_MS
+          ? "That file took too long to read. Save it as CSV, or upload fewer rows, then try again."
+          : "The server took too long to answer. It may be waking up or busy, so try again in a minute."
       );
     }
     if (e instanceof TypeError) {
@@ -111,7 +118,7 @@ async function requestJson(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS, re
 export async function uploadDataset(file) {
   const form = new FormData();
   form.append("file", file);
-  return requestJson(`${API_BASE}/datasets`, { method: "POST", body: form }, LOAD_TIMEOUT_MS);
+  return requestJson(`${API_BASE}/datasets`, { method: "POST", body: form }, isBigFile(file.size) ? BIG_FILE_TIMEOUT_MS : LOAD_TIMEOUT_MS);
 }
 
 /** Analyze pasted CSV / tab-separated text. Same shape as uploadDataset. */
@@ -120,7 +127,7 @@ export async function pasteDataset(text, name) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, name }),
-  }, LOAD_TIMEOUT_MS);
+  }, isBigFile(text.length) ? BIG_FILE_TIMEOUT_MS : LOAD_TIMEOUT_MS);
 }
 
 /** Load the bundled demo dataset. Same shape as uploadDataset. */

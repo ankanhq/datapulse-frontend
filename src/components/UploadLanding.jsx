@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchSummary, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
+import { fetchSummary, isBigFile, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
 import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
 import { tilt } from "../lib/tilt";
@@ -107,7 +107,11 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   const [busy, setBusy] = useState(null); // "upload" | "paste" | "url" | "sample" | null
   const [error, setError] = useState("");
   const [retryAction, setRetryAction] = useState(null);
+  const [big, setBig] = useState(false);
   const waking = useColdStart();
+  const reading = big
+    ? "Reading a big file. This can take a few minutes, so keep this page open."
+    : waking ? WAKING_LABEL : "Reading your rows…";
 
   // Shared error handling for every load path.
   async function onLoad(fn, retry) {
@@ -136,6 +140,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       return;
     }
     onPrepareDashboard?.();
+    setBig(isBigFile(file.size));
     setBusy("upload");
     try {
       const ds = await onLoad(() => uploadDataset(file), () => handleFile(file));
@@ -157,6 +162,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       return;
     }
     onPrepareDashboard?.();
+    setBig(isBigFile(pasteText.length));
     setBusy("paste");
     try {
       const text = pasteText;
@@ -293,7 +299,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           <SheetDrop dragging={dragging} reading={!!busy} />
           {busy === "upload" ? (
             <div className="mt-3 flex min-h-[6.5rem] items-center">
-              <Spinner label={waking ? WAKING_LABEL : "Reading your rows…"} />
+              <Spinner label={reading} className="max-w-[19rem] text-left" />
             </div>
           ) : (
             <div className="mt-3 min-h-[6.5rem]">
@@ -311,7 +317,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           onChange={(t) => { setPasteText(t); setError(""); }}
           onOpen={handlePaste}
           busy={!!busy}
-          busyLabel={busy === "paste" ? (waking ? WAKING_LABEL : "Reading your rows…") : undefined}
+          busyLabel={busy === "paste" ? (big ? "Reading a big file…" : reading) : undefined}
           maxMb={MAX_MB}
         />
       ) : (
