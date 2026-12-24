@@ -282,7 +282,7 @@ export default function App({ user = null, onSignOut = null }) {
       <div>
         <div className="min-w-0">
           <Suspense fallback={<Spinner label="Loading…" />}>
-            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} onOpenStep={openStep} fixAsked={fixAsked} />)}
+            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} onFix={() => setFixAsked((n) => n + 1)} fixAsked={fixAsked} />)}
             {pane(
               "evidence",
               <EvidenceMode

@@ -9,8 +9,8 @@ import { tilt } from "../lib/tilt";
 import CountUp from "./CountUp";
 import SheetSlice from "./SheetSlice";
 import FixIt from "./FixIt";
-import NextSteps from "./NextSteps";
-import { nextSteps } from "../lib/nextSteps";
+import Ask from "./Ask";
+import SharePanel from "./SharePanel";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
@@ -73,19 +73,7 @@ function StandsOut({ dataset, onOpenInsight }) {
   );
 }
 
-/** The first few questions. The clean-up one is left out: its card is right above. */
-function Questions({ dataset, onOpenStep }) {
-  const { data } = useQuery({
-    queryKey: ["insights", dataset.dataset_id, "founder", null],
-    queryFn: () => fetchInsights(dataset.dataset_id, { mode: "founder" }),
-    placeholderData: undefined,
-    retry: 1,
-  });
-  const steps = nextSteps(data, dataset.columns).filter((s) => !s.open.fix).slice(0, 3);
-  return <NextSteps steps={steps} datasetId={dataset.dataset_id} onOpen={onOpenStep} />;
-}
-
-export default function Overview({ dataset, onOpenInsight, onOpenStep, fixAsked }) {
+export default function Overview({ dataset, onOpenInsight, onFix, fixAsked }) {
   const { dataset_id: datasetId, columns } = dataset;
   // Trends are usually the most useful first look, so start on a date column.
   const [column, setColumn] = useState(
@@ -98,6 +86,12 @@ export default function Overview({ dataset, onOpenInsight, onOpenStep, fixAsked 
     queryFn: () => fetchSummary(datasetId),
   });
 
+  // Text columns whose values repeat, the ones with few values first: those make a chart people can read.
+  const groups = (summary.data?.columns ?? [])
+    .filter((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= summary.data.total_rows)
+    .sort((a, b) => (a.distinct > 12) - (b.distinct > 12))
+    .map((c) => c.name);
+
   function pick(name) {
     setColumn(name);
     chartRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "nearest" });
@@ -106,8 +100,9 @@ export default function Overview({ dataset, onOpenInsight, onOpenStep, fixAsked 
   return (
     <div className="space-y-5">
       <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
+      <Ask datasetId={datasetId} onFix={onFix} />
+      {groups.length > 0 && <SharePanel datasetId={datasetId} columns={columns} groups={groups} />}
       <FixIt dataset={dataset} asked={fixAsked} />
-      <Questions dataset={dataset} onOpenStep={onOpenStep} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}
