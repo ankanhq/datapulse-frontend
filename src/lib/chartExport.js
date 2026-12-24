@@ -6,11 +6,11 @@
 // pixel density, then composite a title and a subtle caption around it.
 
 import { Chart } from "chart.js/auto";
+import { onWhite } from "../theme";
 
 export const CAPTION = "rowmira.vercel.app";
 
-const FONT_STACK =
-  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const FONT_STACK = '"Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
 // Light-theme Chart.js options so the export reads well on white. Font sizes are
 // the *base* sizes; renderChartToCanvas scales them up for the hi-res canvas.
@@ -21,17 +21,19 @@ function tickLimit(labelCount) {
   return 6;
 }
 
-function lightOptions(type, labelCount = 0) {
-  const text = "#1e293b"; // slate-800
-  const sub = "#475569"; // slate-600
-  const grid = "rgba(15,23,42,0.08)";
+function lightOptions(type, labelCount = 0, seriesCount = 1) {
+  const text = "#0d1b22";
+  const sub = "#52636b";
+  const grid = "rgba(13,27,34,0.08)";
 
   const base = {
     responsive: false,
     maintainAspectRatio: false,
     animation: false,
     devicePixelRatio: 1,
-    plugins: { legend: { labels: { color: text, font: { size: 13 } } } },
+    font: { family: FONT_STACK },
+    // One series needs no key: the title already names it.
+    plugins: { legend: { display: seriesCount > 1, align: "end", labels: { color: text, font: { size: 13 } } } },
   };
 
   if (type === "doughnut") {
@@ -49,9 +51,9 @@ function lightOptions(type, labelCount = 0) {
         maxTicksLimit: tickLimit(labelCount),
         minRotation: 0,
       },
-      grid: { color: grid },
+      grid: { display: false },
     },
-    y: { ticks: { color: sub, font: { size: 12 } }, grid: { color: grid } },
+    y: { beginAtZero: true, ticks: { color: sub, font: { size: 12 } }, grid: { color: grid } },
   };
   return base;
 }
@@ -87,6 +89,7 @@ function formatLabelsForExport(data, labelFormat) {
 function scaleFonts(opts, scale) {
   const legendFont = opts.plugins?.legend?.labels?.font;
   if (legendFont?.size) legendFont.size *= scale;
+  if (opts.plugins?.legend?.labels) Object.assign(opts.plugins.legend.labels, { boxWidth: 11 * scale, boxHeight: 11 * scale, padding: 12 * scale });
   for (const axis of Object.values(opts.scales || {})) {
     if (axis.ticks?.font?.size) axis.ticks.font.size *= scale;
   }
@@ -97,7 +100,8 @@ function scaleFonts(opts, scale) {
 function recolorForLight(type, data, scale) {
   const clone = JSON.parse(JSON.stringify(data)); // datasets hold only primitives
   clone.datasets = clone.datasets.map((ds) => {
-    const out = { ...ds };
+    const out = { ...ds, borderColor: onWhite(ds.borderColor), backgroundColor: onWhite(ds.backgroundColor) };
+    if (type === "line" && clone.datasets.length > 1) out.pointRadius = 0;
     if (type === "doughnut") {
       out.borderColor = "#ffffff";
       out.borderWidth = 2 * scale;
@@ -124,7 +128,6 @@ export async function renderChartToCanvas({
   scale = 2,
   width = 880,
   height = 460,
-  bare = false, // just the chart, no title, caption or margins (for the PDF)
 }) {
   const pad = 28 * scale;
   const titleH = title ? 50 * scale : 18 * scale;
@@ -141,21 +144,7 @@ export async function renderChartToCanvas({
   chartCanvas.height = chartH;
 
   const exportData = formatLabelsForExport(data, labelFormat);
-  const opts = lightOptions(type, exportData.labels?.length || 0);
-  if (bare) {
-    opts.font = { family: '"Geist Variable", ui-sans-serif, system-ui, sans-serif' };
-    opts.plugins.legend = {
-      display: exportData.datasets.length > 1,
-      align: "start",
-      labels: { color: "#1e293b", boxWidth: 9 * scale, boxHeight: 2 * scale, font: { size: 8.5 } },
-    };
-    if (opts.scales) {
-      for (const axis of Object.values(opts.scales)) axis.ticks.font.size = 8;
-      opts.scales[horizontal ? "y" : "x"].grid.display = false;
-      opts.scales[horizontal ? "x" : "y"].beginAtZero = true;
-      opts.scales[horizontal ? "x" : "y"].ticks.maxTicksLimit = 5;
-    }
-  }
+  const opts = lightOptions(type, exportData.labels?.length || 0, exportData.datasets.length);
   if (horizontal) {
     opts.indexAxis = "y";
     opts.scales.y.ticks.autoSkip = false;
@@ -165,23 +154,11 @@ export async function renderChartToCanvas({
 
   const chart = new Chart(chartCanvas.getContext("2d"), {
     type,
-    data: recolorForLight(type, exportData, bare ? scale * 0.55 : scale),
+    data: recolorForLight(type, exportData, scale),
     options: opts,
   });
   // animation:false renders synchronously, but wait a frame to be safe.
   await nextFrame();
-
-  if (bare) {
-    const plain = document.createElement("canvas");
-    plain.width = chartW;
-    plain.height = chartH;
-    const g = plain.getContext("2d");
-    g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, chartW, chartH);
-    g.drawImage(chartCanvas, 0, 0);
-    chart.destroy(); // clears its own canvas, so copy first
-    return plain;
-  }
 
   // 2. Composite onto the final white canvas.
   const out = document.createElement("canvas");
@@ -193,7 +170,7 @@ export async function renderChartToCanvas({
   ctx.fillRect(0, 0, W, H);
 
   if (title) {
-    ctx.fillStyle = "#0f172a"; // slate-900
+    ctx.fillStyle = "#0d1b22";
     ctx.font = `600 ${22 * scale}px ${FONT_STACK}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";

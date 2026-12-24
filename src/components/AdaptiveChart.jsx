@@ -179,7 +179,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
       const res = await fn();
       flash(typeof res === "string" && res !== "ok" ? res : okMsg);
     } catch (e) {
-      flash(e?.message || "Export failed", "err");
+      flash(e?.message || "That didn't work. Try again.", "err");
     } finally {
       setBusy(null);
     }
