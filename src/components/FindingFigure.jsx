@@ -1,61 +1,88 @@
+import { useId } from "react";
 import { fmtNumber } from "../lib/format";
 
-// A finding drawn as bubbles, from the numbers the backend already sent.
-// Every picture is true to scale: lit bubbles are a percentage of 100, and
-// circles compare by area.
+// A finding drawn as water, from the numbers the backend already sent. Levels
+// are true to scale: 30% fills three tenths of the tank, and two tanks share
+// one scale. The odd value is a row of a sheet, as on the front page.
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const sunflower = (i, pitch) => {
-  const d = pitch * Math.sqrt(i + 0.4);
-  return [d * Math.cos(i * GOLDEN), d * Math.sin(i * GOLDEN)];
-};
+const SIZE = "h-32 w-32 shrink-0";
+const TOP = -56;
+const TALL = 112;
+/** Repeats every 60 and is wider than any tank, so it can drift and never run out. */
+const WAVE = "M-180 0 q15 -5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V130 H-180 Z";
 
-/** 100 bubbles, `pct` of them lit. */
-function Share({ pct }) {
-  const lit = Math.round(pct);
+/** One tank, `level` (0 to 1) of it full. */
+function Tank({ x = -56, w = 112, level, tone = "fill-pulse-400" }) {
+  const id = useId();
+  // A full or empty tank has no surface to show.
+  const y = TOP + TALL * (1 - Math.min(1, Math.max(0, level)));
   return (
-    <svg viewBox="-62 -62 124 124" className="h-32 w-32 shrink-0" aria-hidden="true">
-      {Array.from({ length: 100 }, (_, i) => {
-        const [x, y] = sunflower(i, 5.7);
-        return <circle key={i} cx={x} cy={y} r="4.4" className={i < lit ? "fill-pulse-400" : "fill-slate-700"} />;
-      })}
-    </svg>
+    <g>
+      <clipPath id={id}><rect x={x} y={TOP} width={w} height={TALL} rx="18" /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <rect x={x} y={TOP} width={w} height={TALL} className="fill-slate-700" />
+        {level > 0 && (
+          <g className="water-rise">
+            <g transform={`translate(0 ${y})`}>
+              <path d={WAVE} transform="translate(17 -3)" className={`water-drift water-drift-back ${tone}`} opacity="0.4" />
+              <path d={WAVE} className={`water-drift ${tone}`} />
+            </g>
+          </g>
+        )}
+      </g>
+    </g>
   );
 }
 
-/** Before and after, by area. */
+const Picture = ({ children }) => (
+  <svg viewBox="-62 -62 124 124" className={SIZE} aria-hidden="true">{children}</svg>
+);
+
+const Share = ({ pct }) => <Picture><Tank level={pct / 100} /></Picture>;
+
+/** Before and after, side by side on one scale. */
 function Growth({ from, to }) {
-  const max = Math.max(from, to, 1);
-  const r = (v) => 40 * Math.sqrt(v / max);
+  const max = Math.max(from, to, 1) / 0.88; // room for the surface of the fuller one
   return (
-    <svg viewBox="-62 -62 124 124" className="h-32 w-32 shrink-0" aria-hidden="true">
-      <circle cx="14" cy="8" r={r(to)} className="fill-pulse-400" />
-      <circle cx={-56 + r(from)} cy={-56 + r(from)} r={r(from)} className="fill-slate-600" stroke="rgb(var(--slate-900))" strokeWidth="5" />
-    </svg>
+    <Picture>
+      <Tank x={-56} w={52} level={from / max} tone="fill-slate-600" />
+      <Tank x={4} w={52} level={to / max} />
+    </Picture>
   );
 }
 
-/** Two columns that move together: linked rings. */
+/** Two columns that move together: two waves in step. */
 function Linked() {
+  const wave = "M-52 0 c13 -34 26 -34 39 0 s26 34 39 0 s13 -26 26 -20";
   return (
-    <svg viewBox="-62 -62 124 124" className="h-32 w-32 shrink-0" fill="none" strokeWidth="11" aria-hidden="true">
-      <circle cx="-17" cy="0" r="31" className="stroke-slate-600" />
-      <circle cx="17" cy="0" r="31" className="stroke-pulse-400" />
-      <path d="M -17 -31 A 31 31 0 0 1 14 0" className="stroke-slate-600" />
-    </svg>
+    <Picture>
+      <g fill="none" strokeWidth="11" strokeLinecap="round">
+        <path d={wave} transform="translate(0 20)" className="stroke-slate-600" />
+        <path d={wave} transform="translate(0 -14)" className="stroke-pulse-400" />
+      </g>
+    </Picture>
   );
 }
 
-/** The odd value against a crowd of ordinary ones (a sketch, so not to scale). */
+/** One row of the sheet that runs far past the others (a sketch, not to scale). */
 function Odd() {
   return (
-    <svg viewBox="-62 -62 124 124" className="h-32 w-32 shrink-0" aria-hidden="true">
-      {Array.from({ length: 46 }, (_, i) => {
-        const [x, y] = sunflower(i, 4.6);
-        return <circle key={i} cx={x - 28} cy={y + 24} r="3.3" className="fill-slate-600" />;
+    <Picture>
+      {[30, 24, 36, 0, 27, 33].map((w, i) => {
+        const y = -56 + i * 19.4;
+        return w ? (
+          <g key={i} className="fill-slate-600">
+            <rect x="-56" y={y} width="20" height="13" rx="4" opacity="0.55" />
+            <rect x="-31" y={y} width={w} height="13" rx="4" />
+          </g>
+        ) : (
+          <g key={i} fill="rgb(var(--marker))">
+            <rect x="-60" y={y - 2.5} width="26" height="18" rx="5" />
+            <rect x="-31" y={y - 2.5} width="91" height="18" rx="5" />
+          </g>
+        );
       })}
-      <circle cx="22" cy="-20" r="35" fill="rgb(var(--marker))" />
-    </svg>
+    </Picture>
   );
 }
 

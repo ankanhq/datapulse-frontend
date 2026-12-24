@@ -58,10 +58,10 @@ const VIEWS = [
 function ViewNav({ view, onChange }) {
   const at = VIEWS.findIndex((v) => v.id === view);
   return (
-    <nav aria-label="Dataset views" className="glass fixed inset-x-0 bottom-5 z-30 mx-auto grid w-[min(26rem,calc(100vw-1.5rem))] grid-cols-4 rounded-2xl p-1.5 laptop:bottom-auto laptop:top-2 laptop:border-transparent laptop:bg-transparent laptop:p-1 laptop:shadow-none laptop:backdrop-blur-none laptop:backdrop-saturate-100">
+    <nav aria-label="Dataset views" className="liquid dock fixed inset-x-0 bottom-5 z-30 mx-auto grid w-[min(28rem,calc(100vw-1.5rem))] grid-cols-4 rounded-full p-1.5 laptop:bottom-auto laptop:top-2 laptop:w-[31rem] laptop:p-1">
       <span
         aria-hidden="true"
-        className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-0.75rem)/4)] rounded-[10px] laptop:bottom-1 laptop:left-1 laptop:top-1 laptop:w-[calc((100%-0.5rem)/4)] bg-pulse-500 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+        className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-0.75rem)/4)] rounded-full bg-pulse-500 transition-transform duration-500 ease-[cubic-bezier(0.34,1.35,0.5,1)] motion-reduce:transition-none laptop:bottom-1 laptop:left-1 laptop:top-1 laptop:w-[calc((100%-0.5rem)/4)]"
         style={{ transform: `translateX(${at * 100}%)` }}
       />
       {VIEWS.map((v) => (
@@ -70,8 +70,8 @@ function ViewNav({ view, onChange }) {
           type="button"
           aria-current={v.id === view ? "page" : undefined}
           onClick={() => onChange(v.id)}
-          className={`relative flex items-center justify-center gap-2 rounded-[10px] py-2.5 text-sm font-medium transition-colors duration-300 ${
-            v.id === view ? "text-accent-ink" : "text-slate-300 hover:text-slate-50"
+          className={`relative flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition-colors duration-300 ${
+            v.id === view ? "text-accent-ink" : "text-slate-200 hover:text-slate-50"
           }`}
         >
           <span className="hidden sm:block"><Icon name={v.icon} className="h-[18px] w-[18px]" /></span>
