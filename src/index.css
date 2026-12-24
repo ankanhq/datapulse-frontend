@@ -198,6 +198,55 @@
   .liquid:active { transform: scale(0.95, 0.91); transition-duration: 0.12s; }
   .liquid-main, :root[data-theme="dark"] .liquid-main { background: rgb(var(--pulse-500)); }
 }
+/* A finding's own rows, on a sheet of glass lying at an angle. The proof lifts
+   off it toward the reader, and higher when the card is pointed at. */
+@layer components {
+  .slice { container-type: inline-size; width: 100%; height: 13rem; perspective: 1200px; pointer-events: none; }
+  .slice-sheet {
+    width: 88cqw; margin: 0.6rem auto 0; font-size: clamp(11.5px, 3.9cqw, 15px); line-height: 1.2;
+    transform-style: preserve-3d; transform-origin: 50% 50%;
+    transform: rotateX(46deg) rotateZ(-14deg);
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slice-row {
+    display: grid; grid-template-columns: 2.6em repeat(var(--cols), minmax(0, 1fr));
+    align-items: center; gap: 0.9em; height: 2.3em; padding: 0 0.9em;
+    background: rgb(var(--slate-800)); color: rgb(var(--slate-400)); border-bottom: 1px solid rgb(var(--slate-900));
+    transition: transform 0.7s cubic-bezier(0.34, 1.4, 0.5, 1) calc(var(--i) * 25ms);
+  }
+  .slice-row:first-child { border-radius: 0.9em 0.9em 0 0; }
+  .slice-row:last-child { border-radius: 0 0 0.9em 0.9em; border: 0; }
+  .slice-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .slice-row > span:empty { height: 0.7em; border-radius: 1em; background: rgb(var(--slate-700)); }
+  .slice-id { opacity: 0.6; }
+  .slice-lit {
+    --up: 26px;
+    background: rgb(var(--pulse-500)); color: rgb(var(--accent-ink)); border-color: transparent; border-radius: 0.7em;
+    transform: translateZ(var(--up));
+    animation: sliceLift 1s cubic-bezier(0.34, 1.4, 0.5, 1) calc(250ms + var(--i) * 60ms) backwards;
+    box-shadow: -14px 18px 18px -6px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .slice-marked { --up: 44px; background: rgb(var(--marker)); color: rgb(var(--marker-ink)); }
+  .slice-lit .slice-key { font-weight: 650; }
+  .slice-card { transition: border-color 0.3s; }
+}
+@media (min-width: 1024px) { .slice { height: 15.75rem; } }
+/* Three cards on a tablet: the values need the room more than the row numbers. */
+@container (max-width: 260px) {
+  .slice-row { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.4em; padding: 0 0.7em; }
+  .slice-id { display: none; }
+}
+@media (hover: hover) {
+  .slice-card:hover { border-color: rgb(var(--pulse-400) / 0.6); }
+  .slice-card:hover .slice-sheet { transform: rotateX(36deg) rotateZ(-9deg); }
+  .slice-card:hover .slice-lit { --up: 54px; }
+}
+@keyframes sliceLift { from { transform: translateZ(0); box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .slice-sheet, .slice-row { transition: none; }
+  .slice-lit { animation: none; }
+}
+
 /* The four views: one glass pill, at the thumb on a phone and in the top bar on a
    computer. More solid than other glass, because a page scrolls under it. */
 @layer components {
@@ -215,24 +264,17 @@
   .animate-fade-in { animation: fadeIn 0.18s ease-out both; }
   .animate-view-in { animation: viewIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .row-read { transform-origin: left; animation: rowRead 1.4s ease-in-out infinite; }
-  .water-rise { animation: waterRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .water-drift { animation: waterDrift 5s linear infinite; }
-  .water-drift-back { animation-duration: 8s; animation-direction: reverse; }
   .animate-slide-in { animation: slideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes viewIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes rowRead { 0%, 100% { transform: scaleX(0.45); opacity: 0.35; } 50% { transform: scaleX(1); opacity: 1; } }
-@keyframes waterRise { from { transform: translateY(70px); } to { transform: none; } }
-@keyframes waterDrift { from { translate: 0 0; } to { translate: 60px 0; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-view-in,
   .row-read,
-  .water-rise,
-  .water-drift,
   .animate-slide-in { animation: none; }
 }

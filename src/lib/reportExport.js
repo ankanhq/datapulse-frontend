@@ -5,7 +5,7 @@
 // The look: ink on white, and one yellow marker for the thing worth seeing.
 
 import { deriveTakeaways, cleanTitle } from "../components/keyTakeaways";
-import { findingFigure } from "../components/FindingFigure";
+import { findingValue } from "./findingValue";
 import { CAPTION } from "./chartExport";
 import { fmtDate, fmtNumber, prettyName } from "./format";
 import { bestWeekday, dayLabel, fillDays, groupTotals, lastWeek, metricLabel, pickColumns, toBars } from "./reportNumbers";
@@ -144,7 +144,7 @@ export function reportFindings(insights) {
   const byId = Object.fromEntries((insights?.insights ?? []).map((i) => [i.id, i]));
   return deriveTakeaways(insights).map((t) => {
     const full = byId[`top_insight_${t.rank}`] ?? byId[t.source_insight];
-    const figure = findingFigure(full?.supporting_metrics);
+    const figure = findingValue(full?.supporting_metrics);
     return {
       text: t.text,
       value: figure?.value ?? null,
