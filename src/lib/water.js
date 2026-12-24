@@ -5,10 +5,9 @@
 // phone, slows down when nobody is touching it, and stops when the tab is hidden.
 
 // The sheet, drawn once as a picture and laid on the floor of the pool.
-const COLS=[['Bill',90,'l'],['Date',215,'l'],['Item',375,'l'],['Paid by',610,'l'],['Amount',960,'r']];
-const ITEMS=['Cotton saree','Kurti','Silk saree','T-shirt','Linen shirt','Dupatta','Jeans','Cotton saree','Leggings','Kurta set'];
-const PAY=['UPI','Cash','UPI','Card','UPI','UPI','Cash'];
-const AMT=[1850,740,3200,450,1290,620,1680,2100,380,2450,990,4300,560,1750,830];
+const COLS=[['Order',90,'l'],['Date',215,'l'],['Item',375,'l'],['Paid by',610,'l'],['Amount',960,'r']];
+const ITEMS=[['T-shirt',24],['Notebook',12],['Jacket',185],['Coffee beans',18],['Sneakers',95],['Water bottle',22],['Backpack',68],['Headphones',160],['Desk lamp',45],['Sunglasses',79]];
+const PAY=['Card','Cash','Card','Online','Card','Transfer','Cash'];
 const ROWS=30,HIT=15,RH=68;
 function sheet(){
  const c=document.createElement('canvas');c.width=1024;c.height=2048;const x=c.getContext('2d');
@@ -21,7 +20,7 @@ function sheet(){
   x.fillStyle='rgba(20,60,85,.26)';x.fillRect(0,y+RH-2,1024,2);
   x.fillStyle=h?'#201600':'#122b3a';
   x.font=(r===0||h?'700 ':'500 ')+(h?'36px':'32px')+' "Geist Variable", sans-serif';
-  const v=r===0?COLS.map(k=>k[0]):[String(5100+r),(1+Math.floor(r/2.4))+' Dec',h?'Silk saree':ITEMS[r%10],PAY[r%7],h?'185,000':AMT[r%15].toLocaleString('en-US')];
+  const v=r===0?COLS.map(k=>k[0]):[String(5100+r),(1+Math.floor(r/2.4))+' Dec',h?'Jacket':ITEMS[r%10][0],PAY[r%7],h?'18,500':String(ITEMS[r%10][1])];
   COLS.forEach((k,i)=>{x.textAlign=k[2]==='r'?'right':'left';x.fillText(v[i],k[1],y+RH/2);});
  }
  x.fillStyle='rgba(20,60,85,.16)';[185,345,580,740].forEach(l=>x.fillRect(l,0,2,2048));
@@ -33,9 +32,10 @@ const FS=`precision highp float;
 uniform vec2 R,A;uniform float T,calm,lt,dv,unit,cover;uniform vec4 D[10];uniform vec3 K;uniform sampler2D S;
 float amb(vec2 p){float t=T;
  return .5*sin(dot(p,vec2(3.1,1.7))+t*.9)+.34*sin(dot(p,vec2(-2.3,4.1))+t*1.15)+.22*sin(dot(p,vec2(5.7,-3.9))-t*1.4)+.12*sin(dot(p,vec2(-8.3,-6.1))+t*1.9)+.07*sin(dot(p,vec2(13.1,9.7))-t*2.3);}
-float H(vec2 p){float h=amb(p)*mix(.055,.011,calm);
+// x: the slow swell. y: ripples from a touch.
+vec2 H(vec2 p){vec2 h=vec2(amb(p)*mix(.055,.011,calm),0.);
  for(int i=0;i<10;i++){float g=T-D[i].z;if(D[i].w>0.&&g>0.&&g<5.){float d=length(p-D[i].xy),f=d-g*.62;
-  h+=D[i].w*.019*sin(f*30.)*exp(-f*f*34.)*exp(-g*1.05)/(1.+d*1.3);}}
+  h.y+=D[i].w*.026*sin(f*30.)*exp(-f*f*34.)*exp(-g*1.05)/(1.+d*1.3);}}
  return h;}
 float caus(vec2 p){p=mod(p,6.28318)-250.;vec2 i=p;float c=1.;
  for(int n=1;n<5;n++){float t=T*.42*(1.-3.2/float(n));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
@@ -43,13 +43,16 @@ float caus(vec2 p){p=mod(p,6.28318)-250.;vec2 i=p;float c=1.;
  c=1.17-pow(c/4.,1.4);return min(pow(abs(c),8.),1.6);}
 void main(){
  vec2 p=(gl_FragCoord.xy-A)/unit;
- float e=.006;float h=H(p);vec2 n=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;
+ float e=.006;vec2 h2=H(p),hx=(H(p+vec2(e,0.))-h2)/e,hy=(H(p+vec2(0.,e))-h2)/e;float h=h2.x+h2.y;vec2 n=vec2(hx.x+hx.y,hy.x+hy.y);
+ // A ripple shines at full strength but moves the sheet only a little. More than
+ // this and rows fold over each other, and nobody can read them.
+ vec2 sway=vec2(hx.x,hy.x)+.15*vec2(hx.y,hy.y);
  float tilt=mix(.62,.05,dv);
  float per=max(1.-tilt*p.y,.12);vec2 w=p/per;
  float far=smoothstep(.1,1.35,p.y)*(1.-dv);
  float ang=mix(-.17,0.,dv),ca=cos(ang),sa=sin(ang);
  vec2 q=mat2(ca,-sa,sa,ca)*w/mix(.9,1.02,dv)+vec2(mix(.03,.13,dv),0.);
- vec2 bend=n*mix(.16,.09,dv);
+ vec2 bend=sway*mix(.16,.09,dv);
  vec2 W=vec2(1.42,2.84);
  vec2 base=vec2(q.x/W.x+.5,.5-q.y/W.y+${((HIT+.5)*RH/2048-.5).toFixed(5)});
  vec2 b=vec2(bend.x/W.x,-bend.y/W.y);
