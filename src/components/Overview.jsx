@@ -35,7 +35,7 @@ function StandsOut({ datasetId, onOpenInsight }) {
     );
   }
   return (
-    <ul className="grid gap-4 md:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {items.map((t) => {
         const id = `top_insight_${t.rank}`;
         const fig = findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics);

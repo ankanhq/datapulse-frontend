@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase, AUTH_REDIRECT_TO } from "../supabase";
-import { ThemeToggle } from "./Layout";
-import { Logo } from "./icons";
-import BubbleStory from "./BubbleStory";
+import WaterFront from "./WaterFront";
 import CodeInput from "./CodeInput";
 import { CODE_LENGTH, RESEND_WAIT, readCode, secondsLeft, waitFromError } from "../lib/signInCode";
 
@@ -246,39 +244,36 @@ export default function Login() {
   }
 
   const pill =
-    "inline-flex items-center justify-center gap-2.5 rounded-xl text-[15px] font-medium transition " +
+    "inline-flex items-center justify-center gap-2.5 rounded-full text-[15px] font-medium transition " +
     "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
-  const quiet = `${pill} border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 sm:px-5 hover:bg-slate-800 hover:text-slate-50`;
-  const primary = `${pill} bg-pulse-500 px-7 py-3.5 font-semibold text-accent-ink hover:bg-pulse-600`;
+  const quiet = `liquid ${pill} px-2 py-3 text-slate-50 max-[359px]:gap-1.5 max-[359px]:text-sm sm:px-5 [&>svg]:shrink-0`;
+  const primary = `liquid liquid-main ${pill} px-7 py-4 font-semibold text-accent-ink`;
   const back = (
-    <button type="button" onClick={backToOptions} className="text-sm text-slate-400 underline-offset-4 hover:text-slate-100 hover:underline">
+    <button type="button" onClick={backToOptions} className="text-sm text-slate-300 underline-offset-4 hover:text-slate-100 hover:underline">
       Use a different method
     </button>
   );
   const problem = error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>;
 
-  return (
-    <BubbleStory>
-      <header className="flex items-center justify-between">
-        <Logo />
-        <span className="lg:absolute lg:right-8 lg:top-7"><ThemeToggle /></span>
-      </header>
-
-      <div className="flex flex-1 flex-col justify-center py-10 lg:max-w-[34rem]">
-        <h1 className="text-[3.25rem] font-semibold leading-[0.95] text-slate-50 sm:text-[4.75rem] xl:text-[5.5rem]" style={{ letterSpacing: "-0.038em" }}>
-          See what your spreadsheet is hiding
-        </h1>
-        <p className="mt-6 max-w-[36ch] text-lg leading-relaxed text-slate-300 sm:text-xl">
-          Drop in a file. Rowmira finds what stands out and shows the exact rows behind it.
-        </p>
-
+  const words = (
+    <>
+      <h1 className="max-w-[9.5ch] text-[min(14.6vw,8.2dvh,4.75rem)] font-semibold leading-[0.93] text-slate-50 lg:text-[min(8.2vw,12.6dvh,8rem)]" style={{ letterSpacing: "-0.042em" }}>
+        See what your spreadsheet is hiding
+      </h1>
+      <p className="mt-3 text-xl font-medium leading-snug text-slate-50 sm:text-2xl lg:mt-6">
+        Upload a sheet. <span className="inline-block">See the rows that matter.</span>
+      </p>
+    </>
+  );
+  const actions = (
+    <>
         {view === "options" && (
-          <div className="mt-9">
-            <button type="button" onClick={exploreAsGuest} disabled={!!busy} className={primary}>
+          <div className="max-w-md">
+            <button type="button" onClick={exploreAsGuest} disabled={!!busy} className={`${primary} w-full`}>
               {busy === "guest" ? "Starting…" : "Explore without an account"}
             </button>
-            <p className="mb-3 mt-8 text-sm text-slate-400">Or sign in to keep your files and reports</p>
-            <div className="flex flex-wrap gap-2 sm:gap-2.5">
+            <p className="mb-2 mt-3.5 text-sm text-slate-200">Or sign in to keep your files and reports</p>
+            <div className="grid grid-cols-3 gap-2">
               <button type="button" onClick={() => signInWith("google")} disabled={!!busy} className={quiet}>
                 <GoogleIcon />
                 {busy === "google" ? "Redirecting…" : "Google"}
@@ -308,7 +303,7 @@ export default function Login() {
 
         {view === "email" && (
           <form
-            className="mt-9 max-w-md"
+            className="max-w-md"
             // Native validation would show a browser bubble instead of our message.
             noValidate
             onSubmit={(e) => {
@@ -317,7 +312,7 @@ export default function Login() {
             }}
           >
             <label htmlFor="login-email" className="text-sm text-slate-300">Email address</label>
-            <div className="mt-2 flex border border-slate-700 bg-slate-900 items-center gap-2 rounded-2xl p-1.5 pl-5 focus-within:ring-2 focus-within:ring-pulse-400">
+            <div className="mt-2 flex border border-slate-700 bg-slate-900 items-center gap-2 rounded-full p-1.5 pl-5 focus-within:ring-2 focus-within:ring-pulse-400">
               <input
                 id="login-email"
                 ref={emailRef}
@@ -342,7 +337,7 @@ export default function Login() {
         )}
 
         {view === "sent" && (
-          <form className="mt-9 max-w-md" noValidate onSubmit={(e) => {
+          <form className="max-w-md" noValidate onSubmit={(e) => {
             e.preventDefault();
             if (!busy) verifyCode(code);
           }}>
@@ -367,20 +362,22 @@ export default function Login() {
               {navigator.clipboard?.readText && (
                 <button type="button" onClick={pasteCode} disabled={!!busy} className={quiet}>Paste code</button>
               )}
-              <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy || wait > 0} className="text-sm tabular-nums text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline disabled:pointer-events-none disabled:text-slate-400">
+              <button type="button" onClick={() => sendMagicLink("resend")} disabled={!!busy || wait > 0} className="text-sm tabular-nums text-slate-300 underline-offset-4 hover:text-slate-50 hover:underline disabled:pointer-events-none disabled:text-slate-300">
                 {busy === "resend" ? "Sending…" : wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
               </button>
               {back}
             </div>
           </form>
         )}
-      </div>
-
-      <p className="text-xs text-slate-400">
-        No password needed. By continuing you accept the{" "}
-        <a href="/terms" className="underline underline-offset-2 hover:text-slate-100">terms</a> and{" "}
-        <a href="/privacy" className="underline underline-offset-2 hover:text-slate-100">privacy policy</a>.
-      </p>
-    </BubbleStory>
+    </>
   );
+  const footer = (
+    <p className="text-xs text-slate-200">
+      No password needed. By continuing you accept the{" "}
+      <a href="/terms" className="underline underline-offset-2 hover:text-slate-50">terms</a> and{" "}
+      <a href="/privacy" className="underline underline-offset-2 hover:text-slate-50">privacy policy</a>.
+    </p>
+  );
+
+  return <WaterFront words={words} actions={actions} footer={footer} form={view !== "options"} />;
 }
