@@ -59,6 +59,18 @@ function Odd() {
   );
 }
 
+/** The rows of a file, with the few that turned into findings lit up. */
+export function Crowd({ found }) {
+  const lit = [23, 58, 87].slice(0, found);
+  const dots = Array.from({ length: 100 }, (_, i) => [i, ...sunflower(i, 5.7)]);
+  return (
+    <svg viewBox="-66 -66 132 132" aria-hidden="true">
+      {dots.map(([i, x, y]) => <circle key={i} cx={x} cy={y} r="3.6" className="fill-slate-700" />)}
+      {dots.filter(([i]) => lit.includes(i)).map(([i, x, y]) => <circle key={i} cx={x} cy={y} r="9" fill="rgb(var(--marker))" />)}
+    </svg>
+  );
+}
+
 /** { value, figure } for a finding, or null when its numbers have no picture. */
 export function findingFigure(metrics = {}) {
   const m = metrics;
