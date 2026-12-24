@@ -61,12 +61,11 @@ async function handle(res, read = (r) => r.json()) {
     if (!detail) {
       detail =
         res.status >= 500
-          ? "The server had a problem handling this request (it may be waking up or overloaded)"
-          : "Request failed";
+          ? "The server had a problem. It may be waking up, so try again in a moment."
+          : "That didn't work. Try again.";
     }
-    // Always surface the real HTTP status so failures aren't mistaken for a
-    // network/"could not reach" error.
-    throw new Error(`${detail} (HTTP ${res.status})`);
+    // The page shows the sentence; the code that caught it can check the number.
+    throw Object.assign(new Error(detail), { status: res.status });
   }
   return read(res);
 }

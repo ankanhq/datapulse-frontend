@@ -30,7 +30,8 @@ export function useTheme() {
 const CHART = {
   light: {
     series: ["#0D1418", "#2A6FD6", "#D9730D", "#8B4FC6", "#C2356B", "#B08900", "#1B93A6", "#D1453B"],
-    fill: "rgba(13,20,24,0.06)",
+    main: "#0F68A2", // one series on its own: the water blue
+    fill: "rgba(15,104,162,0.10)",
     muted: "#929DA3",
     down: "#D9730D",
     text: "#5C686F",
@@ -40,7 +41,8 @@ const CHART = {
   },
   dark: {
     series: ["#E8ECEE", "#EE6A5B", "#4C8DEB", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
-    fill: "rgba(255,255,255,0.07)",
+    main: "#22B8FB",
+    fill: "rgba(34,184,251,0.12)",
     muted: "#6C777D",
     down: "#EE6A5B",
     text: "#929DA3",

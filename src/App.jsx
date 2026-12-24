@@ -8,6 +8,7 @@ import ReportButton from "./components/ReportButton";
 import ShareButton from "./components/ShareButton";
 import WeeklyEmail from "./components/WeeklyEmail";
 import { refreshDataset, setAutoRefresh } from "./api";
+import { countOf } from "./lib/format";
 
 const loadOverview = () => import("./components/Overview");
 const loadCompareMode = () => import("./components/CompareMode");
@@ -189,7 +190,7 @@ export default function App({ user = null, onSignOut = null }) {
           </h1>
           <p className="mt-0.5 text-sm text-slate-400">
             {SOURCE_LABEL[dataset.source] && dataset.source !== "sample" ? `${SOURCE_LABEL[dataset.source]}, ` : ""}
-            {dataset.row_count.toLocaleString()} rows, {dataset.columns.length} columns
+            {countOf(dataset.row_count, "row")}, {countOf(dataset.columns.length, "column")}
             {dataset.source === "url" && dataset.last_refreshed_at
               ? `, refreshed ${timeAgo(dataset.last_refreshed_at)}`
               : ""}

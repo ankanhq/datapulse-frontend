@@ -125,7 +125,7 @@ export default function AccountMenu({ user, onSignOut }) {
             )}
             {guest && (
               <p className="mt-1 text-xs text-amber-300/90">
-                Sign in to save your data — use the banner at the top of the page.
+                To keep your files, sign in with the bar at the top of the page.
               </p>
             )}
           </div>

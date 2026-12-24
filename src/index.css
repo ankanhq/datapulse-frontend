@@ -241,6 +241,21 @@
   .slice-card:hover .slice-sheet { transform: rotateX(36deg) rotateZ(-9deg); }
   .slice-card:hover .slice-lit { --up: 54px; }
 }
+/* The same sheet as the upload box's picture. */
+.drop-sheet { max-width: 30rem; margin: 0 auto; }
+.drop-sheet .slice-sheet { width: 84cqw; }
+.drop-sheet .slice-marked { --up: 24px; }
+.drop-sheet .slice-row { background: rgb(var(--slate-900)); color: rgb(var(--slate-300)); border-color: rgb(var(--slate-800)); box-shadow: -10px 12px 16px -10px rgb(0 0 0 / 0.2); }
+.drop-sheet .slice-lit { background: rgb(var(--marker)); color: rgb(var(--marker-ink)); box-shadow: -14px 18px 18px -6px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+.drop-sheet.is-open .slice-sheet { transform: rotateX(38deg) rotateZ(-8deg); }
+.drop-sheet.is-open .slice-lit { --up: 64px; }
+.drop-sheet.is-open .drop-below { transform: translateY(2.2em); }
+.drop-sheet.is-reading .slice-row { animation: rowRead 1.5s ease-in-out calc(var(--i) * 150ms) infinite; }
+@keyframes rowRead {
+  0%, 55%, 100% { transform: none; }
+  20% { transform: translateZ(30px); background: rgb(var(--pulse-500)); color: rgb(var(--accent-ink)); }
+}
+@media (prefers-reduced-motion: reduce) { .drop-sheet.is-reading .slice-row { animation: none; } }
 @keyframes sliceLift { from { transform: translateZ(0); box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) {
   .slice-sheet, .slice-row { transition: none; }

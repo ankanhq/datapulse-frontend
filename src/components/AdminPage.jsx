@@ -31,7 +31,7 @@ export default function AdminPage() {
 
   if (isLoading) return <Spinner label="Loading accounts…" className="mt-8" />;
   if (error) {
-    const hidden = /HTTP 404/.test(error.message);
+    const hidden = error.status === 404;
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
         <h1 className="text-3xl font-semibold text-slate-50">{hidden ? "This page isn't here" : "The accounts didn't load"}</h1>

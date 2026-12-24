@@ -21,7 +21,7 @@ export default function SharedReport({ token }) {
 
   if (isLoading) return <Spinner label="Opening the findings…" className="mt-8" />;
   if (error) {
-    const off = /HTTP 404/.test(error.message);
+    const off = error.status === 404;
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
         <h1 className="text-3xl font-semibold text-slate-50">{off ? "This link doesn't work" : "This page didn't load"}</h1>
