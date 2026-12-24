@@ -269,6 +269,13 @@ export const setUserBlocked = (id, blocked) =>
     body: JSON.stringify({ blocked }),
   }, LOAD_TIMEOUT_MS);
 
+/** The person's profile picture: a character's name, a small photo, or null. */
+export const fetchPicture = async () => (await requestJson(`${API_BASE}/account/picture`)).picture;
+export const savePicture = (picture) =>
+  requestJson(`${API_BASE}/account/picture`, picture
+    ? { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ picture }) }
+    : { method: "DELETE" });
+
 /** Permanently delete the signed-in user's datasets, reports and account (GDPR).
  *  The backend authenticates the caller and only ever deletes their own data. */
 export const deleteAccount = () =>

@@ -69,8 +69,8 @@ function PrivacyPolicy() {
           <li>
             <strong className="text-slate-200">Your account details</strong>: your email address, plus your name and
             profile details if you sign in with Google or GitHub. You can also sign in with a code sent to
-            your email. Rowmira has no passwords, so we never see or store one. If you explore as a guest,
-            we create an account with no email or name.
+            your email. Rowmira has no passwords, so we never see or store one. If you add a profile picture, we store it with your account
+            and don't show it to other users. If you explore as a guest, we create an account with no email or name.
           </li>
           <li>
             <strong className="text-slate-200">Your files</strong>: the spreadsheets you upload, paste or link, while you
@@ -168,7 +168,7 @@ function PrivacyPolicy() {
         <p>
           We keep account and file details until you delete your account. To do that, open the account menu and
           choose “Delete my account and data”. This removes your file details, reports, share links, Monday
-          emails and account. It can't be undone. If you used Rowmira as a guest and can't get back in, we may
+          emails, profile picture and account. It can't be undone. If you used Rowmira as a guest and can't get back in, we may
           have no way to tell which guest account was yours.
         </p>
       </Section>
@@ -187,7 +187,7 @@ function PrivacyPolicy() {
 
       <Section heading="Cookies and browser storage">
         <p>
-          Rowmira stores a few things in your browser: your sign-in, your light or dark choice, and a note that
+          Rowmira stores a few things in your browser: your sign-in, your light or dark choice, your profile picture, and a note that
           helps the page reload after an update. It uses no advertising or tracking cookies.
         </p>
       </Section>
