@@ -19,8 +19,13 @@ try {
 
 function apply() {
   const dark = choice === "system" ? device.matches : choice === "dark";
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  listeners.forEach((fn) => fn());
+  const show = () => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    listeners.forEach((fn) => fn());
+  };
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (document.startViewTransition && !still) document.startViewTransition(show); // a soft fade
+  else show();
 }
 // With "system" chosen, follow the device when it changes, at sunset for example.
 device.addEventListener("change", () => choice === "system" && apply());

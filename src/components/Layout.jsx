@@ -1,10 +1,9 @@
 import ColdStartBanner from "./ColdStartBanner";
 import AccountMenu from "./AccountMenu";
-import AdminButton from "./AdminButton";
 import GuestBanner from "./GuestBanner";
 import ThemeMenu from "./ThemeMenu";
 import PoolLight from "./PoolLight";
-import Icon, { Logo } from "./icons";
+import { Logo } from "./icons";
 
 export default function Layout({ children, user = null, onSignOut = null }) {
   return (
@@ -17,9 +16,9 @@ export default function Layout({ children, user = null, onSignOut = null }) {
             <Logo />
           </a>
           <span className="ml-auto" />
-          <ThemeMenu />
-          <AdminButton user={user} />
-          {user && <AccountMenu user={user} onSignOut={onSignOut} />}
+          {user ? <AccountMenu user={user} onSignOut={onSignOut} /> : (
+            <ThemeMenu className="flex h-10 w-10 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-800 active:scale-90" />
+          )}
         </div>
       </header>
       {user?.is_anonymous && <GuestBanner />}

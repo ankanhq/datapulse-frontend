@@ -166,7 +166,7 @@ function PrivacyPolicy() {
 
       <Section heading="How long we keep it, and deleting it">
         <p>
-          We keep account and file details until you delete your account. To do that, open the account menu and
+          We keep account and file details until you delete your account. To do that, open Settings from your picture and
           choose “Delete my account and data”. This removes your file details, reports, share links, Monday
           emails, profile picture and account. It can't be undone. If you used Rowmira as a guest and can't get back in, we may
           have no way to tell which guest account was yours.
