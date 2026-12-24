@@ -6,7 +6,7 @@ import Icon from "./icons";
 function SharePicture({ step }) {
   const on = (n) => (step === n ? "bg-marker text-marker-ink" : "bg-slate-800 text-slate-300");
   return (
-    <div aria-hidden="true" className="flex h-24 select-none items-center justify-center rounded-2xl border border-slate-700 bg-slate-950/50 px-3 text-xs font-medium">
+    <div aria-hidden="true" className="flex h-24 select-none items-center justify-center rounded-2xl border border-slate-700 bg-slate-950/50 px-2.5 text-[11px] font-medium whitespace-nowrap sm:px-3 sm:text-xs">
       {step === 1 && (
         <div className="flex w-full max-w-[13rem] items-center gap-2">
           <span className="h-6 w-5 rounded bg-slate-700" />
@@ -18,13 +18,13 @@ function SharePicture({ step }) {
         <div className="grid w-full max-w-[13rem] gap-1.5">
           <span className="text-slate-400">General access</span>
           <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-slate-500 line-through">Restricted</span>
-          <span className={`flex items-center justify-between rounded-lg px-2.5 py-1 ${on(2)}`}>Anyone with the link <Icon name="check" className="h-3.5 w-3.5" /></span>
+          <span className={`flex items-center justify-between gap-1 rounded-lg px-2.5 py-1 ${on(2)}`}>Anyone with the link <Icon name="check" className="h-3.5 w-3.5" /></span>
         </div>
       )}
       {step === 3 && (
-        <div className="flex w-full max-w-[13rem] items-center justify-between">
-          <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 ${on(3)}`}><Icon name="link" className="h-3.5 w-3.5" />Copy link</span>
-          <span className="rounded-full bg-slate-800 px-3 py-1.5 text-slate-500">Done</span>
+        <div className="flex w-full max-w-[13rem] items-center justify-between gap-1.5">
+          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 ${on(3)}`}><Icon name="link" className="h-3.5 w-3.5" />Copy link</span>
+          <span className="rounded-full bg-slate-800 px-2.5 py-1.5 text-slate-500">Done</span>
         </div>
       )}
     </div>
