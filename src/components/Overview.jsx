@@ -9,14 +9,9 @@ import FixIt from "./FixIt";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
-import FindingSlides from "./FindingSlides";
-import { isTouchScreen } from "../lib/touch";
 
 /** The backend's headline findings, each opening its proof. */
-function StandsOut({ dataset, onOpenInsight }) {
-  const datasetId = dataset.dataset_id;
-  const [touch] = useState(isTouchScreen);
-  const [slidesOpen, setSlidesOpen] = useState(touch);
+function StandsOut({ datasetId, onOpenInsight }) {
   // Same key as Evidence's first load, so opening that view is instant.
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["insights", datasetId, "founder", null],
@@ -25,10 +20,6 @@ function StandsOut({ dataset, onOpenInsight }) {
   });
   const items = deriveTakeaways(data);
   const byId = Object.fromEntries((data?.insights ?? []).map((i) => [i.id, i]));
-  const cards = items.map((t) => {
-    const id = `top_insight_${t.rank}`;
-    return { id, text: t.text, fig: findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics) };
-  });
 
   if (isLoading) {
     return <div className="panel flex h-64 items-center justify-center"><Spinner label="Reading your rows…" /></div>;
@@ -44,15 +35,12 @@ function StandsOut({ dataset, onOpenInsight }) {
     );
   }
   return (
-    <>
-    {slidesOpen && (
-      <FindingSlides slides={cards} name={dataset.name} rowCount={dataset.row_count} onClose={() => setSlidesOpen(false)} onOpenInsight={onOpenInsight} />
-    )}
-    {touch && <button type="button" onClick={() => setSlidesOpen(true)} className="btn mb-4">See as slides</button>}
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {cards.map(({ id, text, fig }) => {
+      {items.map((t) => {
+        const id = `top_insight_${t.rank}`;
+        const fig = findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics);
         return (
-          <li key={id}>
+          <li key={t.rank}>
             <button
               type="button"
               onClick={() => onOpenInsight(id)}
@@ -66,7 +54,7 @@ function StandsOut({ dataset, onOpenInsight }) {
                   <span className="-mr-2 -mt-2 flex min-w-0 justify-end mid:m-0 mid:w-28 [&>svg]:h-auto [&>svg]:min-w-0 [&>svg]:shrink">{fig.figure}</span>
                 </span>
               )}
-              <span className="text-[15px] leading-relaxed text-slate-300">{text}</span>
+              <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>
               <span className="mt-auto flex items-center gap-1 pt-5 text-sm font-medium text-pulse-400">
                 See the rows
                 <span className="transition-transform group-hover:translate-x-1"><Icon name="chevron" /></span>
@@ -76,7 +64,6 @@ function StandsOut({ dataset, onOpenInsight }) {
         );
       })}
     </ul>
-    </>
   );
 }
 
@@ -100,7 +87,7 @@ export default function Overview({ dataset, onOpenInsight }) {
 
   return (
     <div className="space-y-5">
-      <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
+      <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
       <FixIt dataset={dataset} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart

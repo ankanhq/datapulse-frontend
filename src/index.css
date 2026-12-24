@@ -15,18 +15,18 @@
     --slate-300: 66 78 85;
     --slate-400: 92 104 111;
     --slate-500: 112 124 131;
-    --slate-600: 158 169 175;
-    --slate-700: 208 215 218;
+    --slate-600: 156 188 205;
+    --slate-700: 207 224 233;
     --slate-800: 239 242 243;
     --slate-900: 255 255 255;
     --slate-950: 249 250 250;
     --pulse-50: 239 242 243;
     --pulse-100: 13 20 24;
     --pulse-200: 24 32 37;
-    --pulse-300: 24 32 37;
-    --pulse-400: 13 20 24;
-    --pulse-500: 13 20 24;
-    --pulse-600: 52 64 70;
+    --pulse-300: 11 86 136;
+    --pulse-400: 15 104 162;
+    --pulse-500: 15 104 162;
+    --pulse-600: 11 86 136;
     --emerald-100: 13 20 24;
     --emerald-200: 24 32 37;
     --emerald-300: 44 54 60;
@@ -79,18 +79,18 @@
     --slate-300: 176 185 190;
     --slate-400: 146 157 163;
     --slate-500: 126 137 143;
-    --slate-600: 82 92 98;
-    --slate-700: 52 60 65;
+    --slate-600: 58 92 112;
+    --slate-700: 34 56 69;
     --slate-800: 33 39 43;
     --slate-900: 21 25 28;
     --slate-950: 12 15 17;
     --pulse-50: 33 39 43;
     --pulse-100: 250 251 251;
     --pulse-200: 232 236 238;
-    --pulse-300: 232 236 238;
-    --pulse-400: 250 251 251;
-    --pulse-500: 250 251 251;
-    --pulse-600: 205 212 215;
+    --pulse-300: 127 214 255;
+    --pulse-400: 34 184 251;
+    --pulse-500: 34 184 251;
+    --pulse-600: 127 214 255;
     --emerald-100: 250 251 251;
     --emerald-200: 232 236 238;
     --emerald-300: 205 212 215;
@@ -130,7 +130,7 @@
     --dot: 18 165 148;
     --marker: 255 216 77;
     --marker-ink: 38 28 0;
-    --accent-ink: 12 15 17;
+    --accent-ink: 4 18 28;
     --marker-text: 255 216 77;
   }
 
@@ -175,7 +175,7 @@
   }
 }
 
-/* Liquid glass, for the controls a thumb reaches for on phones and tablets: clear,
+/* Liquid glass, for the controls that sit over the water: clear,
    with light caught along the rim, and it gives a little when pressed. */
 @layer components {
   .liquid {
@@ -198,61 +198,28 @@
   .liquid:active { transform: scale(0.95, 0.91); transition-duration: 0.12s; }
   .liquid-main, :root[data-theme="dark"] .liquid-main { background: rgb(var(--pulse-500)); }
 }
-@media (pointer: coarse) {
-  .dock { border-radius: 9999px; background: rgb(var(--slate-900) / 0.78) !important; border-color: transparent; }
-  .dock button:not([aria-current]) { color: rgb(var(--slate-100)); }
-  .dock:active { transform: none; }
-  .dock > *, .dock button { border-radius: 9999px; }
-}
 @media (prefers-reduced-motion: reduce) { .liquid { transition: none; } }
 
-/* The findings as a story, on phones and tablets. Sized by its own box, not the
-   window, so it holds on any screen: upright stacks, sideways sits side by side. */
-@layer components {
-  .story { container: story / size; }
-  .story-stage { @apply flex min-h-0 flex-1 flex-col; touch-action: pan-y; }
-  .story-swarm { @apply flex min-h-0 flex-1 items-center justify-center pb-6; }
-  .story-swarm svg { width: min(82cqw, 47cqh, 100cqh - 25rem); height: min(82cqw, 47cqh, 100cqh - 25rem); overflow: visible; }
-  .story-text { @apply shrink-0; min-height: min(15.5rem, 36cqh); }
-  .story-number { font-size: min(18cqw, 15cqh, 7.5rem); }
-  .story-title { font-size: min(14cqw, 13cqh, 6rem); }
-  .story-dot { transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1), fill 0.5s ease; }
-  .story-line { animation: storyLine 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .story-bar { transform-origin: left; animation: storyBar linear both; }
-  .story-breathe { animation: storyBreathe 7s ease-in-out infinite; }
-}
-@container story (min-aspect-ratio: 1/1) {
-  .story-stage { flex-direction: row-reverse; align-items: center; gap: 1.5rem; }
-  .story-text { flex: 1 1 0; min-height: 0; }
-  .story-swarm svg { width: min(38cqw, 58cqh); height: min(38cqw, 58cqh); }
-}
-@keyframes storyLine { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes storyBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes storyBreathe { 0%, 100% { transform: scale(0.985) rotate(-1.5deg); } 50% { transform: scale(1.02) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .story-dot { transition: none; }
-  .story-line, .story-bar, .story-breathe { animation: none; }
-}
+/* The sign-in page's own ground, seen before the water is drawn and without WebGL. */
+.water-front { background: #bfe6f5; }
+:root[data-theme="dark"] .water-front { background: #031c28; }
 
 /* Motion answers an action: a view opens, a drawer slides in, a file loads. */
 @layer utilities {
   .animate-fade-in { animation: fadeIn 0.18s ease-out both; }
   .animate-view-in { animation: viewIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .bubble-rise { animation: bubbleRise 1.4s ease-in-out infinite; }
-  .animate-sheet-up { animation: sheetUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .animate-slide-in { animation: slideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes viewIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes bubbleRise { 0%, 100% { transform: translateY(5px) scale(0.75); opacity: 0.45; } 50% { transform: translateY(-5px) scale(1); opacity: 1; } }
-@keyframes sheetUp { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }
 @keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-view-in,
   .bubble-rise,
-  .animate-sheet-up,
   .animate-slide-in { animation: none; }
 }
