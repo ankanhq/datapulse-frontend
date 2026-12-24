@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import Icon from "./icons";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
@@ -181,7 +182,7 @@ function StatCard({ label, value, tone = "default" }) {
   );
 }
 
-export default function CompareMode({ dataset, columns }) {
+export default function CompareMode({ dataset, columns, start = null, onBack }) {
   const dateColumns = useMemo(() => columns.filter((c) => c.type === "date"), [columns]);
   const numericColumns = useMemo(() => columns.filter((c) => c.type === "number"), [columns]);
   const textColumns = useMemo(() => columns.filter((c) => c.type === "text"), [columns]);
@@ -223,12 +224,28 @@ export default function CompareMode({ dataset, columns }) {
     queryFn: () => fetchSummary(dataset.dataset_id),
   });
 
+  // Opened by a question under the findings: set up exactly what it asks.
+  const asked = useRef(null);
+  useEffect(() => {
+    if (!start) return;
+    asked.current = start;
+    setMode(start.mode);
+    setAgg(start.metric ? "sum" : "count");
+    if (start.metric) setMetricColumn(start.metric);
+    if (start.dateColumn) setDateColumn(start.dateColumn);
+    if (start.breakdown) setBreakdown(start.breakdown);
+    if (start.column) setCompareColumn(start.column);
+    setBaselineValue(start.baseline ?? "");
+    setCurrentValue(start.current ?? "");
+    for (const clear of [setBaselineStart, setBaselineEnd, setCurrentStart, setCurrentEnd]) clear("");
+  }, [start]);
+
   // Start on a column that forms real groups. The first text column is often an
   // order number or email, which is different on every row.
   useEffect(() => {
     const sum = summaryQuery.data;
     const group = sum?.columns.find((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= sum.total_rows);
-    if (!group) return;
+    if (!group || asked.current) return;
     setBreakdown((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
     setCompareColumn((cur) => (cur === segmentColumns[0]?.name ? group.name : cur));
   }, [summaryQuery.data, dimensionColumns, segmentColumns]);
@@ -255,10 +272,11 @@ export default function CompareMode({ dataset, columns }) {
   const effectiveBaselineValue = baselineValue || segmentValues[1] || segmentValues[0] || "";
   const effectiveCurrentValue = currentValue || segmentValues[0] || "";
 
-  useEffect(() => {
+  function pickCompareColumn(name) {
+    setCompareColumn(name);
     setBaselineValue("");
     setCurrentValue("");
-  }, [compareColumn]);
+  }
 
   const metricParams = {
     agg,
@@ -395,8 +413,24 @@ export default function CompareMode({ dataset, columns }) {
       "Chart copied"
     );
 
+  // The question holds only while the choices below are still the ones it set.
+  const answering = start && mode === start.mode && (start.metric ? agg === "sum" && metricColumn === start.metric : agg === "count") &&
+    (mode === "time" ? dimensionColumn === start.breakdown : compareColumn === start.column && baselineValue === start.baseline && currentValue === start.current);
+
   return (
     <section>
+      {answering && (
+        <div className="panel mb-7 p-5 sm:p-6">
+          <button type="button" onClick={onBack} className="-ml-1 flex items-center gap-1 text-sm font-medium text-pulse-400 hover:text-pulse-300">
+            <Icon name="chevron" className="h-4 w-4 rotate-180" />
+            All questions
+          </button>
+          <h2 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight text-slate-50">{start.question}</h2>
+          <p role="status" className="mt-2 max-w-prose text-[15px] leading-relaxed text-slate-200">
+            {baselineQuery.isError || currentQuery.isError ? "The answer didn't load. Try again below." : baselineQuery.data && currentQuery.data ? comparison.narrative : "Working it out…"}
+          </p>
+        </div>
+      )}
       <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-50">Compare two parts</h2>
       <p className="mt-1 max-w-2xl text-sm text-slate-400">
         Two periods, two groups or two files. See what changed and which group moved it most.
@@ -455,7 +489,7 @@ export default function CompareMode({ dataset, columns }) {
                 <div className="mt-4 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Field label="Column">
-                      <select className={inputClass} value={compareColumn} onChange={(e) => setCompareColumn(e.target.value)}>
+                      <select className={inputClass} value={compareColumn} onChange={(e) => pickCompareColumn(e.target.value)}>
                         {segmentColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                       </select>
                     </Field>

@@ -100,6 +100,9 @@ export default function App({ user = null, onSignOut = null }) {
   // Rows an insight asked us to spotlight in the Data Explorer.
   const [highlight, setHighlight] = useState(null); // { rowIds:number[], label } | null
 
+  const [compareStart, setCompareStart] = useState(null);
+  const [fixAsked, setFixAsked] = useState(0); // goes up each time the clean-up window is asked for
+
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState("");
@@ -116,6 +119,8 @@ export default function App({ user = null, onSignOut = null }) {
     setDataset(ds);
     setFilters([]);
     setHighlight(null);
+    setCompareStart(null);
+    setFixAsked(0);
     setRefreshError("");
     setVisited(new Set(["overview"]));
     openView("overview");
@@ -160,6 +165,22 @@ export default function App({ user = null, onSignOut = null }) {
   function showEvidenceInTable(rowIds, label) {
     setHighlight({ rowIds, label });
     openView("data");
+  }
+
+  // A question under the findings: open the place that answers it.
+  function openStep({ question, open: { compare, fix } }) {
+    if (compare) {
+      setCompareStart({ ...compare, question });
+      openView("compare");
+    } else if (fix) {
+      setFixAsked((n) => n + 1);
+      openView("overview");
+    }
+  }
+
+  function backToQuestions() {
+    openView("evidence");
+    requestAnimationFrame(() => document.getElementById("questions")?.scrollIntoView({ block: "start" }));
   }
 
   function openInsight(id) {
@@ -234,7 +255,7 @@ export default function App({ user = null, onSignOut = null }) {
       <div>
         <div className="min-w-0">
           <Suspense fallback={<Spinner label="Loading…" />}>
-            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} />)}
+            {pane("overview", <Overview dataset={dataset} onOpenInsight={openInsight} fixAsked={fixAsked} />)}
             {pane(
               "evidence",
               <EvidenceMode
@@ -243,9 +264,10 @@ export default function App({ user = null, onSignOut = null }) {
                 filtersParam={filtersParam}
                 focusInsight={view === "evidence" ? focusInsight : null}
                 onHighlightInTable={showEvidenceInTable}
+                onOpenStep={openStep}
               />
             )}
-            {pane("compare", <CompareMode dataset={dataset} columns={dataset.columns} />)}
+            {pane("compare", <CompareMode dataset={dataset} columns={dataset.columns} start={compareStart} onBack={backToQuestions} />)}
             {pane(
               "data",
               <DataTable

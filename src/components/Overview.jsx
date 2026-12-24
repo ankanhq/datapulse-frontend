@@ -71,7 +71,7 @@ function StandsOut({ dataset, onOpenInsight }) {
   );
 }
 
-export default function Overview({ dataset, onOpenInsight }) {
+export default function Overview({ dataset, onOpenInsight, fixAsked }) {
   const { dataset_id: datasetId, columns } = dataset;
   // Trends are usually the most useful first look, so start on a date column.
   const [column, setColumn] = useState(
@@ -92,7 +92,7 @@ export default function Overview({ dataset, onOpenInsight }) {
   return (
     <div className="space-y-5">
       <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
-      <FixIt dataset={dataset} />
+      <FixIt dataset={dataset} asked={fixAsked} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}
