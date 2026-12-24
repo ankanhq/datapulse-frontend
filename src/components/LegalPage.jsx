@@ -158,6 +158,10 @@ function PrivacyPolicy() {
           in, when you joined and last signed in, when you last opened a new file, and how many files, share links and Monday emails you have. That
           list doesn't show file names, links or rows. The owner can block an account.
         </p>
+        <p>
+          The owner can also open the database, which holds file details, saved reports and shared findings, but
+          only does so to fix a problem or stop misuse.
+        </p>
       </Section>
 
       <Section heading="How long we keep it, and deleting it">
