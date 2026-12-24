@@ -78,6 +78,43 @@ export default function Settings({ user, name, label, picture, onEdit, onClose, 
     dialog.current.focus();
   }, []);
 
+  // Play the way out, then really close.
+  function close() {
+    const el = dialog.current;
+    if (busy || el.dataset.leaving) return;
+    el.dataset.leaving = "yes";
+    Promise.allSettled(el.getAnimations().map((a) => a.finished)).then(() => el.open && el.close());
+  }
+
+  // On a phone the sheet follows a finger pulling its top down, and closes past a third.
+  const from = useRef(null);
+  const swipe = {
+    onPointerDown: (e) => {
+      if (e.pointerType === "touch" && window.innerWidth < 640) from.current = { y: e.clientY, at: e.timeStamp };
+    },
+    onPointerMove: (e) => {
+      if (!from.current) return;
+      const down = Math.max(0, e.clientY - from.current.y);
+      if (down > 6) e.currentTarget.setPointerCapture(e.pointerId);
+      dialog.current.style.transition = "none";
+      dialog.current.style.translate = `0 ${down}px`;
+    },
+    onPointerUp: (e) => {
+      if (!from.current) return;
+      const down = e.clientY - from.current.y;
+      const fast = down / (e.timeStamp - from.current.at) > 0.6;
+      from.current = null;
+      dialog.current.style.transition = "";
+      if (down > dialog.current.offsetHeight / 3 || (fast && down > 40)) close();
+      else dialog.current.style.translate = "";
+    },
+    onPointerCancel: () => {
+      from.current = null;
+      dialog.current.style.transition = "";
+      dialog.current.style.translate = "";
+    },
+  };
+
   async function remove() {
     setBusy(true);
     setError("");
@@ -99,28 +136,26 @@ export default function Settings({ user, name, label, picture, onEdit, onClose, 
       tabIndex={-1}
       aria-label="Settings"
       onClose={onClose}
-      onCancel={(e) => busy && e.preventDefault()}
-      onClick={(e) => e.target === dialog.current && !busy && dialog.current.close()}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      onClick={(e) => e.target === dialog.current && close()}
       className="settings text-slate-100 outline-none"
     >
       <div className="settings-scroll">
-        <div aria-hidden="true" className="mx-auto mb-1 mt-2 h-[5px] w-10 rounded-full bg-slate-600/60 sm:hidden" />
-        <div className="flex items-center justify-between pb-1 pl-1 pt-1">
-          <h2 className="text-lg font-semibold text-slate-50">Settings</h2>
-          <button type="button" onClick={() => dialog.current.close()} disabled={busy} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700/60 text-slate-300 transition hover:bg-slate-700 active:scale-90">
+        <div {...swipe} className="settings-hero">
+          <span aria-hidden="true" className="absolute left-1/2 top-2 h-[5px] w-10 -translate-x-1/2 rounded-full bg-white/50 sm:hidden" />
+          <h2 className="text-[15px] font-semibold">Settings</h2>
+          <button type="button" onClick={close} disabled={busy} aria-label="Close" className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/20 text-white transition hover:bg-black/35 active:scale-90">
             <Icon name="close" className="h-4 w-4" />
           </button>
+          <button type="button" onClick={onEdit} aria-label={guest ? "Choose a picture" : "Edit name and picture"} className="group mt-3 flex flex-col items-center rounded-3xl px-4">
+            <span className="alive relative transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
+              <Avatar picture={picture} label={label} className="settings-face h-24 w-24" />
+              <span aria-hidden="true" className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-[11px] bg-white text-[#0B5F97] shadow-lg"><Icon name="evidence" className="h-4 w-4" /></span>
+            </span>
+            <span className="mt-3 block max-w-[17rem] truncate font-display text-[22px] font-bold leading-tight">{label}</span>
+            <span className="mt-0.5 block max-w-[17rem] truncate text-sm text-white/80">{guest ? "Sign in to keep your files" : name && user.email}</span>
+          </button>
         </div>
-
-        <button type="button" onClick={onEdit} className="settings-group group flex w-full items-center gap-3.5 p-3.5 text-left transition active:scale-[0.985]">
-          <Avatar picture={picture} label={label} className="h-16 w-16" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold text-slate-50">{label}</span>
-            <span className="block truncate text-sm text-slate-400">{guest ? "Sign in to keep your files" : name && user.email}</span>
-            <span className="mt-0.5 block text-sm font-medium text-pulse-300">{guest ? "Choose a picture" : "Edit name and picture"}</span>
-          </span>
-          <Icon name="chevron" className="h-4 w-4 text-slate-500" />
-        </button>
 
         <h3 className="settings-title">Appearance</h3>
         <div className="settings-group p-3.5"><Appearance /></div>
