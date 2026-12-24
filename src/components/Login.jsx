@@ -3,6 +3,7 @@ import { supabase, AUTH_REDIRECT_TO } from "../supabase";
 import { ThemeToggle } from "./Layout";
 import { Logo } from "./icons";
 import BubbleStory from "./BubbleStory";
+import CodeInput from "./CodeInput";
 
 // Sign-in: what Rowmira does on one side, the ways in on the other. Four ways in, none of them a password:
 //   • Google / GitHub — Supabase OAuth (PKCE), unchanged
@@ -13,8 +14,6 @@ import BubbleStory from "./BubbleStory";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Supabase emails a 6-digit token by default; allow the range GoTrue can issue.
 const CODE_RE = /^\d{4,8}$/;
-// Segmented code entry: one box per digit, up to the longest token GoTrue issues.
-const OTP_LENGTH = 8;
 
 /** Turn a Supabase auth error into something a person can act on. */
 function friendlyAuthError(err, fallback) {
@@ -83,7 +82,6 @@ export default function Login() {
   const [code, setCode] = useState("");
   const emailRef = useRef(null);
   const codeRef = useRef(null);
-  const codeRefs = useRef([]);
 
   async function signInWith(provider) {
     setError("");
@@ -152,45 +150,6 @@ export default function Login() {
       setError(friendlyAuthError(err, "That code didn't work. Check it and try again."));
       setBusy(null);
     }
-  }
-
-  // --- Segmented code entry: type/paste/navigate across the per-digit boxes. ---
-  function handleOtpChange(i, raw) {
-    const digit = raw.replace(/\D/g, "").slice(-1);
-    if (!digit) return;
-    const arr = code.split("");
-    arr[i] = digit;
-    setCode(arr.join("").slice(0, OTP_LENGTH));
-    if (error) setError("");
-    if (i < OTP_LENGTH - 1) codeRefs.current[i + 1]?.focus();
-  }
-
-  function handleOtpKeyDown(i, e) {
-    if (e.key === "Backspace") {
-      e.preventDefault();
-      const arr = code.split("");
-      if (arr[i]) {
-        arr[i] = "";
-        setCode(arr.join(""));
-      } else if (i > 0) {
-        arr[i - 1] = "";
-        setCode(arr.join(""));
-        codeRefs.current[i - 1]?.focus();
-      }
-    } else if (e.key === "ArrowLeft" && i > 0) {
-      codeRefs.current[i - 1]?.focus();
-    } else if (e.key === "ArrowRight" && i < OTP_LENGTH - 1) {
-      codeRefs.current[i + 1]?.focus();
-    }
-  }
-
-  function handleOtpPaste(e) {
-    e.preventDefault();
-    const text = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, OTP_LENGTH);
-    if (!text) return;
-    setCode(text);
-    if (error) setError("");
-    codeRefs.current[Math.min(text.length, OTP_LENGTH - 1)]?.focus();
   }
 
   /** Real anonymous session, so a visitor can use the whole app before deciding. */
@@ -318,27 +277,15 @@ export default function Login() {
               the link in that email. If you don't see it, check your spam folder.
             </p>
             <label htmlFor="login-code" className="sr-only">Sign-in code</label>
-            <div className="mt-5 flex gap-1.5" onPaste={handleOtpPaste}>
-              {Array.from({ length: OTP_LENGTH }).map((_, i) => (
-                <input
-                  key={i}
-                  id={i === 0 ? "login-code" : undefined}
-                  aria-label={i === 0 ? undefined : `Digit ${i + 1}`}
-                  ref={(el) => {
-                    codeRefs.current[i] = el;
-                    if (i === 0) codeRef.current = el;
-                  }}
-                  inputMode="numeric"
-                  autoComplete={i === 0 ? "one-time-code" : "off"}
-                  pattern="\d*"
-                  maxLength={1}
-                  value={code[i] || ""}
-                  onChange={(e) => handleOtpChange(i, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                  className="border border-slate-700 bg-slate-900 h-14 w-full min-w-0 rounded-xl text-center text-xl font-semibold text-slate-50 outline-none focus:ring-2 focus:ring-pulse-400"
-                />
-              ))}
-            </div>
+            <CodeInput
+              id="login-code"
+              ref={codeRef}
+              value={code}
+              onChange={(next) => {
+                setCode(next);
+                if (error) setError("");
+              }}
+            />
             {notice && <p role="status" className="mt-4 text-sm text-emerald-300">{notice}</p>}
             {problem}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
