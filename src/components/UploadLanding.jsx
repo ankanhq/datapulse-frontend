@@ -175,7 +175,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     setRetryAction(null);
     const url = sheetUrl.trim();
     if (!url) {
-      setError("Paste the published CSV link first.");
+      setError("Paste the Google Sheet link first.");
       return;
     }
     if (!/^https?:\/\//i.test(url)) {
@@ -322,14 +322,15 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       ) : (
         /* Google Sheet (published CSV link) */
         <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
-          <label className="block text-sm font-medium text-slate-200">Published CSV link</label>
+          <label htmlFor="sheet-link" className="block text-sm font-medium text-slate-200">Google Sheet link</label>
           <p className="mt-1 text-xs text-slate-400">
-            In Google Sheets: <span className="text-slate-300">File → Share → Publish to web → </span>
-            choose the sheet, pick <span className="text-slate-300">Comma-separated values (.csv)</span>,
-            then paste the link here. It loads like an upload, and you can refresh it anytime.
+            In Google Sheets, press <span className="text-slate-300">Share</span>, set General access to{" "}
+            <span className="text-slate-300">Anyone with the link</span>, then copy the link and paste it here.
+            It opens the tab you were on, and you can refresh it anytime.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input
+              id="sheet-link"
               type="url"
               inputMode="url"
               value={sheetUrl}
@@ -337,7 +338,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               onKeyDown={(e) => e.key === "Enter" && !busy && handleUrl()}
               disabled={busy === "url"}
               spellCheck={false}
-              placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"
+              placeholder="https://docs.google.com/spreadsheets/d/…"
               className="min-w-0 flex-1 rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
             />
             <button
@@ -354,8 +355,8 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               <path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <p className="text-xs leading-relaxed text-amber-200/90">
-              A “Publish to web” link is <span className="font-medium">public</span> — anyone with it
-              can read the data. Use this only for personal or non-confidential sheets.
+              <span className="font-medium">Anyone with the link</span> can read that sheet, so don't use
+              this for private data.
             </p>
           </div>
         </div>
