@@ -4,34 +4,22 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { fetchInsights, fetchRows, createReport } from "../api";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
-import { fmtDate } from "../lib/format";
+import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
 import { InsightVisual, prefersReducedMotion } from "./evidenceVisuals";
-import { cleanTitle, groupInsights, splitTakeaway } from "./keyTakeaways";
+import { cleanTitle, sortInsights, splitTakeaway } from "./keyTakeaways";
+import Strength, { QuietChecks } from "./Strength";
 
 // Evidence Mode — a trustworthy, evidence-backed data story. Every card here is
 // rendered straight from numbers the backend computed (insights.py); nothing is
 // generated. The "Show evidence" drawer proves each claim with the exact rows
 // and the calculation behind it.
 
+// The backend words its findings for several readers; these two are different
+// enough to choose between.
 const MODES = [
-  // Plain, non-technical audiences first; analyst/researcher (which add a
-  // technical clause to each explanation) come last.
-  { id: "founder", label: "Founder" },
-  { id: "manager", label: "Manager" },
-  { id: "student", label: "Student" },
-  { id: "analyst", label: "Analyst" },
-  { id: "researcher", label: "Researcher" },
-];
-
-// Order + friendly headings for the category sections.
-const SECTIONS = [
-  { key: "top_insights", title: "Top insights", blurb: "The most notable computed findings, ranked." },
-  { key: "hidden_patterns", title: "Hidden patterns", blurb: "Concentration and trends the raw table hides." },
-  { key: "what_changed_most", title: "What changed most", blurb: "Biggest movers between the earlier and later half." },
-  { key: "anomalies", title: "Anomalies", blurb: "Values that sit far outside the normal range." },
-  { key: "correlations", title: "Correlations", blurb: "Which number columns move together — and which don't." },
-  { key: "missing_data", title: "Data completeness", blurb: "Where values are missing and how much." },
+  { id: "founder", label: "Plain words" },
+  { id: "analyst", label: "With statistics" },
 ];
 
 function fmt(v) {
@@ -39,128 +27,6 @@ function fmt(v) {
   if (typeof v === "number") return v.toLocaleString(undefined, { maximumFractionDigits: 4 });
   if (typeof v === "boolean") return v ? "yes" : "no";
   return String(v);
-}
-
-function confidenceTone(c) {
-  if (c >= 0.66) return { label: "High confidence", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" };
-  if (c >= 0.33) return { label: "Medium confidence", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" };
-  return { label: "Low confidence", cls: "bg-slate-500/15 text-slate-300 border-slate-500/30" };
-}
-
-function trustTone(t) {
-  if (t >= 70) return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
-  if (t >= 40) return "bg-amber-500/15 text-amber-300 border-amber-500/30";
-  return "bg-rose-500/15 text-rose-300 border-rose-500/30";
-}
-
-function Badge({ children, className = "" }) {
-  return (
-    <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium ${className}`}>
-      {children}
-    </span>
-  );
-}
-
-function ConfidenceBadge({ value }) {
-  const t = confidenceTone(value);
-  return (
-    <Badge className={t.cls} aria-label={`${t.label}, ${Math.round(value * 100)} percent`}>
-      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {t.label}, {Math.round(value * 100)}%
-    </Badge>
-  );
-}
-
-function TrustBadge({ value, neutral = false }) {
-  return (
-    <Badge className={neutral ? "bg-slate-500/15 text-slate-300 border-slate-500/30" : trustTone(value)} aria-label={`Trust score ${value} out of 100`}>
-      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      Trust {value}/100
-    </Badge>
-  );
-}
-
-
-// A real, extreme finding (e.g. one massive outlier) scores "low confidence"
-// because its effect touches few rows — but presenting that as "Low confidence
-// · 1%" reads as "probably wrong". The backend flags these with
-// supporting_metrics.rare_but_real; this badge says what it actually is.
-function RareButRealBadge() {
-  return (
-    <Badge className="bg-pulse-500/15 text-pulse-300 border-pulse-500/30" aria-label="Rare but real: an extreme value, confidently detected">
-      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      Rare but real
-    </Badge>
-  );
-}
-
-// An honest "no relationship found" is a completed check that carries a LOW
-// effect-scaled trust score — styled like a failing card it reads as "this
-// claim is wrong". The backend flags these with supporting_metrics.all_clear;
-// this badge says what the card actually is: a check that came back clean.
-function AllClearBadge() {
-  return (
-    <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30" aria-label="All clear: this check found nothing to worry about">
-      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M8.5 12.5l2.5 2.5 4.5-5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      All clear
-    </Badge>
-  );
-}
-
-// Small info popover explaining what Confidence and Trust mean, in plain words.
-function ScoreInfo() {
-  const [open, setOpen] = useState(false);
-  return (
-    <span className="relative inline-block">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="How to read the confidence and trust scores"
-        aria-expanded={open}
-        className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
-      >
-        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5M12 7.5h.01" strokeLinecap="round" />
-        </svg>
-        How scores work
-      </button>
-      {open && (
-        <>
-          {/* click-away layer */}
-          <span className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <span
-            role="dialog"
-            className="absolute left-0 z-30 mt-2 block w-72 rounded-2xl border border-slate-700 bg-slate-900 p-3 text-left shadow-xl shadow-black/40"
-          >
-            <span className="block text-xs font-semibold text-emerald-300">Confidence (0–100%)</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">
-              How strong the pattern is — its effect size scaled by how many rows back it.
-              Higher means the signal stands out from noise.
-            </span>
-            <span className="mt-2 block text-xs font-semibold text-emerald-300">Trust score (0–100)</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">
-              How much to rely on the number overall. It blends sample size, how complete
-              the columns are, and how consistent the values are.
-            </span>
-            <span className="mt-2 block text-xs leading-relaxed text-slate-500">
-              Green = high · amber = medium · grey/red = low — treat low scores as directional,
-              not conclusive.
-            </span>
-          </span>
-        </>
-      )}
-    </span>
-  );
 }
 
 // Render one supporting metric value — scalars nicely, nested structures compactly.
@@ -183,8 +49,8 @@ function InsightCard({ insight, onShowEvidence }) {
   // The trailing "(slope … R²…)" clause stays behind "Show the math".
   const [showMath, setShowMath] = useState(false);
   return (
-    <article id={`insight-${insight.id}`} className="panel flex scroll-mt-32 flex-col p-4 sm:p-5">
-      <h4 className="font-display text-[17px] font-semibold leading-snug text-slate-50">{cleanTitle(insight.title)}</h4>
+    <article id={`insight-${insight.id}`} className="panel mb-4 flex scroll-mt-32 break-inside-avoid flex-col p-5 sm:p-6">
+      <h4 className="font-display text-xl font-semibold leading-snug tracking-tight text-slate-50">{cleanTitle(insight.title)}</h4>
       <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-slate-200">{main}</p>
       {aside && (
         <div className="mt-1 text-sm">
@@ -212,20 +78,10 @@ function InsightCard({ insight, onShowEvidence }) {
       )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-        <div className="flex flex-wrap gap-1.5">
-          {limitation ? (
-            <Badge className="border-slate-700 text-slate-300">Not enough data</Badge>
-          ) : (
-            <>
-              {metrics.rare_but_real ? <RareButRealBadge /> : metrics.all_clear ? <AllClearBadge /> : <ConfidenceBadge value={insight.confidence} />}
-              <TrustBadge value={insight.trust_score} neutral={!!metrics.all_clear} />
-            </>
-          )}
-        </div>
+        <Strength insight={insight} />
         {hasProof && (
-          <button type="button" onClick={() => onShowEvidence(insight)} className="btn" aria-label={`Show the evidence behind: ${cleanTitle(insight.title)}`}>
-            <Icon name="evidence" />
-            Show evidence
+          <button type="button" onClick={() => onShowEvidence(insight)} className="btn" aria-label={`See the proof: ${cleanTitle(insight.title)}`}>
+            See the proof
           </button>
         )}
       </div>
@@ -283,22 +139,19 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={`Evidence for ${insight.title}`}
+        aria-label={`Proof: ${cleanTitle(insight.title)}`}
         className="animate-slide-in relative flex h-full w-full max-w-2xl flex-col border-l border-slate-800 bg-slate-900 shadow-2xl focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 p-4">
           <div>
             <h3 className="text-lg font-semibold text-slate-50">{cleanTitle(insight.title)}</h3>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {metrics.rare_but_real ? <RareButRealBadge /> : metrics.all_clear ? <AllClearBadge /> : <ConfidenceBadge value={insight.confidence} />}
-              <TrustBadge value={insight.trust_score} neutral={!!metrics.all_clear} />
-            </div>
+            <div className="mt-2"><Strength insight={insight} /></div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-pulse-500"
-            aria-label="Close evidence"
+            aria-label="Close"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M6 6l12 12M6 18L18 6" strokeLinecap="round" strokeLinejoin="round" />
@@ -330,20 +183,20 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
             </div>
             {rowIds.length === 0 ? (
               <p className="text-sm text-slate-500">
-                This insight is computed over the whole slice rather than specific rows.
+                This one comes from the whole file, not from a few rows.
               </p>
             ) : rowsQuery.isLoading ? (
-              <Spinner label="Loading the proof rows…" />
+              <Spinner label="Loading the rows…" />
             ) : rowsQuery.isError ? (
               <div className="rounded-2xl border border-red-900 bg-red-950/40 p-3">
-                <p className="text-sm text-red-200">Couldn’t load the proof rows.</p>
+                <p className="text-sm text-red-200">The rows didn't load.</p>
                 <p className="mt-1 text-xs text-red-300">{rowsQuery.error.message}</p>
                 <button
                   type="button"
                   onClick={() => rowsQuery.refetch()}
                   className="mt-2 inline-flex items-center rounded-md border border-red-700/70 bg-red-900/40 px-3 py-1 text-xs font-medium text-red-100 transition hover:bg-red-900/70"
                 >
-                  Retry
+                  Try again
                 </button>
               </div>
             ) : (
@@ -381,7 +234,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
           <section>
             <h4 className="mb-2 text-sm font-semibold text-slate-200">The numbers</h4>
             <dl className="grid gap-2 sm:grid-cols-2">
-              {Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)).map(([k, v]) => (
+              {[...Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)), ["confidence, out of 100", Math.round(insight.confidence * 100)], ["trust, out of 100", insight.trust_score]].map(([k, v]) => (
                 <div key={k} className="rounded-2xl bg-slate-950/50 p-2.5">
                   <dt className="text-xs text-slate-500">{k.replace(/_/g, " ")}</dt>
                   <dd className="mt-0.5 break-words text-sm"><MetricValue value={v} /></dd>
@@ -390,7 +243,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
             </dl>
             {insight.evidence_columns?.length > 0 && (
               <p className="mt-2 text-xs text-slate-500">
-                Columns involved: {insight.evidence_columns.join(", ")}
+                Columns used: {insight.evidence_columns.join(", ")}
               </p>
             )}
           </section>
@@ -417,7 +270,7 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
     retry: 1,
   });
 
-  const byCategory = useMemo(() => groupInsights(data?.insights), [data]);
+  const { top, more, quiet } = useMemo(() => sortInsights(data?.insights), [data]);
 
   // Opened from Overview: bring that finding into view once its card exists.
   useEffect(() => {
@@ -426,19 +279,6 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
       .getElementById(`insight-${focusInsight}`)
       ?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }, [focusInsight, data]);
-
-  const execCard = (byCategory.executive_summary || [])[0];
-
-  // "Meaningful" = a real computed finding, not the exec summary and not a
-  // limitation. If there are none, we show a friendly explainer rather than a
-  // page of only limitation cards (or a blank screen).
-  const meaningfulCount = useMemo(
-    () =>
-      (data?.insights ?? []).filter(
-        (i) => !i.is_limitation && i.category !== "executive_summary"
-      ).length,
-    [data]
-  );
 
   function handleHighlight(rowIds, label) {
     setDrawerInsight(null);
@@ -480,21 +320,18 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
       <div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
-            <h2 className="text-lg font-semibold text-slate-50">Findings, with the rows that prove them</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-50">Findings, with the rows that prove them</h2>
             <p className="mt-1 text-sm text-slate-400">
-              Everything here is calculated from your file. No AI guesses.
+              Everything here is calculated from your file. No guesses from AI.
               {isFetching && !isLoading && <span className="ml-2">Updating…</span>}
             </p>
-            <div className="mt-2">
-              <ScoreInfo />
-            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm text-slate-400">
-              Explain for a
+              Show in
               <select value={mode} onChange={(e) => setMode(e.target.value)} className="field">
                 {MODES.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label.toLowerCase()}</option>
+                  <option key={m.id} value={m.id}>{m.label}</option>
                 ))}
               </select>
             </label>
@@ -549,18 +386,17 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
 
       {isError ? (
         <div className="rounded-2xl border border-red-900 bg-red-950/40 p-4">
-          <p className="text-sm font-medium text-red-200">Couldn’t compute insights</p>
+          <p className="text-sm font-medium text-red-200">The findings didn't load</p>
           <p className="mt-1 text-sm text-red-300">{error.message}</p>
           <p className="mt-1 text-xs text-red-300/70">
-            The rest of Rowmira (table, charts, export) still works. If this was a cold start,
-            the server may just need a moment.
+            The table, charts and downloads still work. The server may just need a moment.
           </p>
           <button
             type="button"
             onClick={() => refetch()}
             className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-red-700/70 bg-red-900/40 px-3 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-900/70"
           >
-            Retry
+            Try again
           </button>
         </div>
       ) : isLoading ? (
@@ -568,8 +404,8 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
           <Spinner
             label={
               waking
-                ? "Waking up the server… (~30s on the free tier)"
-                : "Computing evidence-backed insights…"
+                ? "Waking the server. This can take up to a minute…"
+                : "Reading your rows…"
             }
           />
         </div>
@@ -577,47 +413,34 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
         <>
           {data.summary && <SummaryStrip summary={data.summary} quality={data.data_quality} />}
 
-          {execCard && <p className="max-w-prose text-[15px] leading-relaxed text-slate-300">{execCard.explanation}</p>}
-
-          {meaningfulCount === 0 && (
-            <div className="rounded-2xl border border-amber-700/40 bg-amber-950/30 p-4 sm:p-5">
-              <p className="text-sm font-medium text-amber-100">
-                No high-confidence insights for this slice
-              </p>
-              <p className="mt-1 text-sm leading-6 text-amber-200/80">
-                Rowmira analysed the data but every check either didn’t apply or didn’t clear the
-                confidence bar — often because there are too few rows, no date/numeric columns, or a
-                single dominant value. That’s reported honestly below rather than invented. Try a
-                larger dataset, fewer filters, or a file with date and numeric columns.
+          {top.length + more.length === 0 && (
+            <div className="panel p-5">
+              <p className="font-medium text-slate-50">Nothing strong stood out</p>
+              <p className="mt-1 max-w-prose text-sm leading-6 text-slate-400">
+                Rowmira would rather say so than invent something. A file with more rows, dates and
+                numbers gives it more to work with{filters.length > 0 ? ", or remove a filter" : ""}.
               </p>
             </div>
           )}
 
-          {SECTIONS.map((section) => {
-            const items = byCategory[section.key];
-            if (!items || items.length === 0) return null;
-            return (
-              <div key={section.key}>
-                <div className="mb-3">
-                  <h3 className="text-base font-semibold text-slate-100">{section.title}</h3>
-                  <p className="text-xs text-slate-500">{section.blurb}</p>
-                </div>
-                <div className="grid gap-4 lg:grid-cols-2">
+          {[["What stands out", top], ["More patterns", more]].map(([title, items]) =>
+            items.length > 0 && (
+              <section key={title}>
+                <h3 className="font-display text-xl font-semibold tracking-tight text-slate-50">{title}</h3>
+                <div className="-mb-4 mt-3 gap-4 lg:columns-2">
                   {items.map((insight) => (
-                    <InsightCard
-                      key={insight.id}
-                      insight={insight}
-                      onShowEvidence={setDrawerInsight}
-                    />
+                    <InsightCard key={insight.id} insight={insight} onShowEvidence={setDrawerInsight} />
                   ))}
                 </div>
-              </div>
-            );
-          })}
+              </section>
+            )
+          )}
+
+          <QuietChecks items={quiet} />
 
           {data.follow_up_questions?.length > 0 && (
             <div className="rounded-2xl bg-slate-950/50 p-4 sm:p-5">
-              <h3 className="text-base font-semibold text-slate-100">Questions worth asking next</h3>
+              <h3 className="text-base font-semibold text-slate-100">Questions to ask next</h3>
               <ul className="mt-3 space-y-2">
                 {data.follow_up_questions.map((q, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
@@ -665,7 +488,7 @@ function SummaryStrip({ summary, quality }) {
     <dl className="panel grid grid-cols-2 sm:grid-cols-5 sm:divide-x sm:divide-slate-800">
       <Fact label="Rows" value={summary.rows.toLocaleString()} />
       <Fact label="Columns" value={summary.columns} />
-      <Fact label="Time span" value={dr?.span_days != null ? `${dr.span_days} days` : "No dates"} />
+      <Fact label="Time span" value={dr?.span_days == null ? "No dates" : dr.span_days ? countOf(dr.span_days, "day") : "One day"} />
       <Fact label="Duplicate rows" value={dup ? dup.toLocaleString() : "None"} warn={dup > 0} />
       <Fact
         label="Blank values"

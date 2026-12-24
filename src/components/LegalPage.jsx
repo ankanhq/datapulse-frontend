@@ -209,7 +209,7 @@ function TermsOfService() {
   return (
     <Shell title="Terms of Service">
       <p>
-        By using Rowmira, you agree to these terms. Please read them — they are intentionally short
+        By using Rowmira, you agree to these terms. Please read them. They are short
         and in plain English.
       </p>
 

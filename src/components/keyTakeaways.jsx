@@ -56,21 +56,25 @@ export function deriveTakeaways(report) {
     .filter((t) => t.text);
 }
 
-/** Findings grouped by category. The backend lists its headline findings twice:
- *  once as a ranked "top insight" and once in their own section. Keep the first. */
-export function groupInsights(insights = []) {
-  const promoted = new Set(
-    insights
-      .filter((i) => i.category === "top_insights")
-      .map((i) => i.supporting_metrics?.source_insight)
-      .filter(Boolean)
+/** A check that ran and found nothing worth a card. */
+function isQuiet({ id, is_limitation, supporting_metrics: m = {} }) {
+  return (
+    is_limitation || !!m?.all_clear || id === "anomalies" ||
+    (id === "trend" && m?.direction === "flat") ||
+    (id === "missing_data" && !m?.worst_column)
   );
-  const map = {};
-  for (const ins of insights) {
-    if (promoted.has(ins.id)) continue;
-    (map[ins.category] ||= []).push(ins);
-  }
-  return map;
+}
+
+/** The report in reading order: the headline findings, the other ones, and the
+ *  checks that came back empty. The backend lists each headline finding twice, once
+ *  ranked and once in its own section; the first is kept. */
+export function sortInsights(insights = []) {
+  const top = insights.filter((i) => i.category === "top_insights" && !i.is_limitation);
+  const promoted = new Set(top.map((i) => i.supporting_metrics?.source_insight).filter(Boolean));
+  const rest = insights.filter(
+    (i) => i.category !== "top_insights" && i.category !== "executive_summary" && !promoted.has(i.id)
+  );
+  return { top, more: rest.filter((i) => !isQuiet(i)), quiet: rest.filter(isQuiet) };
 }
 
 /** Top insights arrive titled "#1: …"; the page order already says that. */

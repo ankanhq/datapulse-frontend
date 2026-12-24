@@ -91,7 +91,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
   let chartData;
   let defaultTitle;
   let chartHeight = 320;
-  const bar = { backgroundColor: colors.series[0], borderRadius: 2, categoryPercentage: 0.92, barPercentage: 0.94 };
+  const bar = { backgroundColor: colors.main, borderRadius: 2, categoryPercentage: 0.92, barPercentage: 0.94 };
 
   if (chartType === "time_series") {
     chartJsType = "line";
@@ -124,7 +124,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
           {
             label: metric,
             data: points.map((p) => p.value),
-            borderColor: colors.series[0],
+            borderColor: colors.main,
             backgroundColor: colors.fill,
             borderWidth: 2,
             fill: true,
@@ -179,7 +179,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
       const res = await fn();
       flash(typeof res === "string" && res !== "ok" ? res : okMsg);
     } catch (e) {
-      flash(e?.message || "Export failed", "err");
+      flash(e?.message || "That didn't work. Try again.", "err");
     } finally {
       setBusy(null);
     }
@@ -201,7 +201,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
       async () => {
         const { copyChartToClipboard } = await import("../lib/chartExport");
         const r = await copyChartToClipboard(exportConfig);
-        return r === "copied" ? "Copied to clipboard" : "Clipboard blocked — downloaded instead";
+        return r === "copied" ? "Copied to clipboard" : "Copying was blocked, so the chart was downloaded";
       },
       "Copied to clipboard"
     );

@@ -26,13 +26,13 @@ function friendlyAuthError(err, fallback) {
     return "Too many attempts. Wait a minute, then try again.";
   }
   if (/anonymous.*(disabled|not enabled)/i.test(msg)) {
-    return "Guest access isn't switched on for this project yet. Try Google, GitHub, or email.";
+    return "You can't explore as a guest right now. Try Google, GitHub or email.";
   }
   if (/invalid.*email|email.*invalid/i.test(msg)) {
     return "That email address doesn't look right.";
   }
   if (/signups? not allowed|email.*not authorized/i.test(msg)) {
-    return "That email isn't allowed to sign in to this project.";
+    return "That email can't sign in to Rowmira.";
   }
   // A rejected sign-in code. GoTrue says "Token has expired or is invalid",
   // which reads like an internal fault; the caller's wording is kinder and
@@ -159,7 +159,7 @@ export default function Login() {
         setNotice("Your last code is on its way. Check your inbox and spam folder.");
         return;
       }
-      setError(friendlyAuthError(err, "Could not send the sign-in link. Please try again."));
+      setError(friendlyAuthError(err, "The code wasn't sent. Please try again."));
     } finally {
       setBusy(null);
     }

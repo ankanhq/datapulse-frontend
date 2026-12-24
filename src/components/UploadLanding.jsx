@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSummary, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
-import { fmtDate } from "../lib/format";
+import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
+import { tilt } from "../lib/tilt";
+import SheetDrop from "./SheetDrop";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
 
 // Label shown on any in-flight action once the request looks like a cold start.
-const WAKING_LABEL = "Waking up the server… (~30s)";
+const WAKING_LABEL = "Waking the server. This can take up to a minute…";
 
 // Client-side guard mirroring the backend's limit, so oversized input fails
 // instantly with a friendly message instead of a wasted request.
 const MAX_MB = 25;
 
-const PASTE_PLACEHOLDER = `Paste CSV or spreadsheet data here, e.g.
+const PASTE_PLACEHOLDER = `Copy rows from any spreadsheet and paste them here, with the column names first.
 
-product,region,units,revenue
-Widget,North,12,240.50
-Gadget,South,5,99.95
-
-Tab-separated text copied from a spreadsheet works too.`;
+Date, Product, Price
+2026-10-03, Jacket, 185
+2026-10-04, Umbrella, 25`;
 
 /** Extract a real file from a paste event's clipboard, if one is present.
  *  Checks clipboardData.files first, then falls back to scanning items for a
@@ -58,7 +58,7 @@ function Recent({ disabled, onOpen }) {
       await fetchSummary(d.dataset_id); // reloads linked sheets; throws if the rows are gone
       onOpen(d);
     } catch (e) {
-      const missing = /HTTP 404/.test(e.message);
+      const missing = e.status === 404;
       setGone((g) => ({ ...g, [d.dataset_id]: missing ? "No longer on the server. Upload it again." : e.message }));
       setOpening(null);
     }
@@ -82,7 +82,7 @@ function Recent({ disabled, onOpen }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-100">{d.name}</span>
                   <span className={`block text-xs ${problem ? "text-amber-300" : "text-slate-400"}`}>
-                    {problem || `${d.row_count.toLocaleString()} rows, ${openedOn(d.created_at)}`}
+                    {problem || `${countOf(d.row_count, "row")}, ${openedOn(d.created_at)}`}
                   </span>
                 </span>
                 {opening === d.dataset_id ? <Spinner label="" /> : !problem && <span className="text-slate-500"><Icon name="chevron" /></span>}
@@ -134,7 +134,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     }
     if (file.size > MAX_MB * 1024 * 1024) {
       setError(
-        `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is ${MAX_MB} MB.`
+        `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${MAX_MB} MB.`
       );
       return;
     }
@@ -152,11 +152,11 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     setError("");
     setRetryAction(null);
     if (!pasteText.trim()) {
-      setError("Paste some CSV or tab-separated text first.");
+      setError("Paste some rows first.");
       return;
     }
     if (new Blob([pasteText]).size > MAX_MB * 1024 * 1024) {
-      setError(`That's more than ${MAX_MB} MB of text — try a smaller sample or upload a file.`);
+      setError(`That's more than ${MAX_MB} MB of text. Paste fewer rows, or upload the file.`);
       return;
     }
     onPrepareDashboard?.();
@@ -224,7 +224,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       const file = fileFromClipboard(e);
       if (!file) return; // plain text -> let the textarea handle it
       e.preventDefault();
-      setMode("file"); // surface the "Uploading & analyzing…" state
+      setMode("file"); // surface the "Reading your rows…" state
       handleFile(file);
     }
     document.addEventListener("paste", onPaste);
@@ -265,14 +265,13 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
+          {...tilt}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && inputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-[28px] border-2 border-dashed px-6 py-24 text-center transition-colors ${
-            dragging
-              ? "border-pulse-500 bg-pulse-500/10"
-              : "border-slate-700 bg-slate-900 hover:border-slate-600 hover:bg-slate-900"
-          } ${busy ? "pointer-events-none opacity-60" : ""}`}
+          className={`slice-card group flex cursor-pointer flex-col items-center rounded-[28px] px-6 pb-9 pt-7 text-center transition-colors ${
+            dragging ? "bg-pulse-500/25" : "bg-pulse-500/10 hover:bg-pulse-500/15"
+          } ${busy ? "pointer-events-none" : ""}`}
         >
           <input
             ref={inputRef}
@@ -281,21 +280,24 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             className="hidden"
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
+          <SheetDrop dragging={dragging} reading={!!busy} />
           {busy === "upload" ? (
-            <Spinner label={waking ? WAKING_LABEL : "Uploading & analyzing…"} />
+            <div className="mt-3 flex min-h-[6.5rem] items-center">
+              <Spinner label={waking ? WAKING_LABEL : "Reading your rows…"} />
+            </div>
           ) : (
-            <>
-              <span className="mb-4 text-pulse-400"><Icon name="upload" className="h-9 w-9" /></span>
-              <p className="text-base font-medium text-slate-50">
-                Drop a file here, or <span className="text-pulse-400 underline underline-offset-4">choose one</span>
+            <div className="mt-3 min-h-[6.5rem]">
+              <p className="hidden font-display text-2xl font-semibold tracking-tight text-slate-50 laptop:block">
+                {dragging ? "Let go to open it" : "Drop your file here"}
               </p>
-              <p className="mt-1.5 text-sm text-slate-400">CSV or Excel, up to {MAX_MB} MB. You can also paste a copied file.</p>
-            </>
+              <span className="btn-primary mt-3 px-5 py-2.5 text-base laptop:text-sm">Choose a file</span>
+              <p className="mt-3 text-sm text-slate-400">CSV or Excel, up to {MAX_MB} MB.</p>
+            </div>
           )}
         </div>
       ) : mode === "paste" ? (
         /* Paste box */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
+        <div className="panel p-4">
           <textarea
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
@@ -303,11 +305,11 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             spellCheck={false}
             rows={9}
             placeholder={PASTE_PLACEHOLDER}
-            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
-              CSV or tab-separated · up to {MAX_MB} MB · or paste a copied file (⌘/Ctrl+V)
+              Up to {MAX_MB} MB
             </p>
             <button
               type="button"
@@ -315,13 +317,13 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               disabled={!!busy}
               className="btn-primary"
             >
-              {busy === "paste" ? (waking ? WAKING_LABEL : "Analyzing…") : "Open these rows"}
+              {busy === "paste" ? (waking ? WAKING_LABEL : "Reading your rows…") : "Open these rows"}
             </button>
           </div>
         </div>
       ) : (
         /* Google Sheet (published CSV link) */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
+        <div className="panel p-4">
           <label htmlFor="sheet-link" className="block text-sm font-medium text-slate-200">Google Sheet link</label>
           <p className="mt-1 text-xs text-slate-400">
             In Google Sheets, press <span className="text-slate-300">Share</span>, set General access to{" "}
@@ -347,7 +349,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               disabled={!!busy}
               className="btn-primary"
             >
-              {busy === "url" ? (waking ? WAKING_LABEL : "Loading sheet…") : "Open sheet"}
+              {busy === "url" ? (waking ? WAKING_LABEL : "Opening the sheet…") : "Open sheet"}
             </button>
           </div>
           <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/40 bg-amber-950/30 p-2.5">
@@ -372,7 +374,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
               disabled={!!busy}
               className="mt-3 inline-flex items-center gap-2 rounded-md border border-red-700/70 bg-red-900/40 px-3 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Retry
+              Try again
             </button>
           )}
         </div>

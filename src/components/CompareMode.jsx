@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -16,6 +16,7 @@ import { fetchComparison, fetchSummary, uploadDataset } from "../api";
 import { dateAxisLabels, fmtDate } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Spinner from "./Spinner";
+import { buildComparison, fmt, fmtSigned, pct } from "../lib/comparison";
 
 ChartJS.register(
   CategoryScale,
@@ -41,22 +42,6 @@ function prettyName(name) {
     .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-function fmt(value, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
-}
-
-function fmtSigned(value, agg) {
-  const n = Number(value) || 0;
-  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
-  return `${sign}${fmt(Math.abs(n), agg === "count" ? 0 : 2)}`;
-}
-
-function pct(delta, baseline) {
-  const base = Number(baseline) || 0;
-  if (!base) return "New baseline";
-  return `${delta >= 0 ? "+" : ""}${((delta / Math.abs(base)) * 100).toFixed(1)}%`;
-}
 
 function dateOnly(value) {
   if (!value) return "";
@@ -107,42 +92,7 @@ function splitDateRange(summary, dateColumn) {
   };
 }
 
-function buildComparison(baseline, current, dimension, agg) {
-  const baseTotal = Number(baseline?.total) || 0;
-  const currentTotal = Number(current?.total) || 0;
-  const delta = currentTotal - baseTotal;
-  const driverMap = new Map();
-  for (const d of baseline?.drivers || []) {
-    driverMap.set(d.label, { label: d.label, baseline: Number(d.value) || 0, current: 0 });
-  }
-  for (const d of current?.drivers || []) {
-    const row = driverMap.get(d.label) || { label: d.label, baseline: 0, current: 0 };
-    row.current = Number(d.value) || 0;
-    driverMap.set(d.label, row);
-  }
-  const drivers = Array.from(driverMap.values())
-    .map((d) => ({ ...d, delta: d.current - d.baseline }))
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-
-  const top = drivers[0];
-  const direction = delta > 0 ? "increased" : delta < 0 ? "decreased" : "was unchanged";
-  const metricLabel = agg === "count" ? "Rows" : AGG_LABEL[agg];
-  const driverText = top
-    ? `${prettyName(dimension)} "${top.label}" was the largest driver, moving ${fmtSigned(top.delta, agg)}.`
-    : "No single category driver stood out in the selected comparison.";
-
-  return {
-    baseTotal,
-    currentTotal,
-    delta,
-    drivers,
-    positives: drivers.filter((d) => d.delta > 0).slice(0, 4),
-    negatives: drivers.filter((d) => d.delta < 0).slice(0, 4),
-    narrative: `${metricLabel} ${direction} by ${fmtSigned(delta, agg)} (${pct(delta, baseTotal)}). ${driverText}`,
-  };
-}
-
-function seriesChartData(baseline, current, colors) {
+function seriesChartData(baseline, current, colors, [first, second]) {
   const labels = Array.from(
     new Set([...(baseline?.series || []).map((p) => p.label), ...(current?.series || []).map((p) => p.label)])
   ).sort((a, b) => new Date(a) - new Date(b));
@@ -153,7 +103,7 @@ function seriesChartData(baseline, current, colors) {
     labels: dateAxisLabels(labels),
     datasets: [
       {
-        label: "Baseline",
+        label: first,
         data: labels.map((label) => baseMap.get(label) ?? null),
         borderColor: colors.muted,
         backgroundColor: colors.muted,
@@ -162,9 +112,9 @@ function seriesChartData(baseline, current, colors) {
         fill: false,
       },
       {
-        label: "Current",
+        label: second,
         data: labels.map((label) => currentMap.get(label) ?? null),
-        borderColor: colors.series[0],
+        borderColor: colors.main,
         backgroundColor: colors.fill,
         borderWidth: 2,
         pointRadius: labels.length > 60 ? 0 : 2,
@@ -183,7 +133,7 @@ function driverChartData(drivers, colors) {
       {
         label: "Change",
         data: rows.map((d) => d.delta),
-        backgroundColor: rows.map((d) => (d.delta >= 0 ? colors.series[0] : colors.down)),
+        backgroundColor: rows.map((d) => (d.delta >= 0 ? colors.main : colors.down)),
       },
     ],
   };
@@ -195,30 +145,29 @@ const CAPTION = "rowmira.vercel.app";
 
 // Deterministic, meeting-ready plaintext summary of the current comparison —
 // paste straight into Slack, email, or notes.
-function buildSummaryText({ metricTitle, contextLine, comparison, agg }) {
+function buildSummaryText({ metricTitle, contextLine, comparison, agg, names, over }) {
   const digits = agg === "count" ? 0 : 2;
   const lines = [
-    "Rowmira — Compare Mode",
-    metricTitle,
+    `${metricTitle}, compared in Rowmira`,
   ];
   if (contextLine) lines.push(contextLine);
   lines.push(
     "",
-    `Baseline:  ${fmt(comparison.baseTotal, digits)}`,
-    `Current:   ${fmt(comparison.currentTotal, digits)}`,
-    `Change:    ${fmtSigned(comparison.delta, agg)} (${pct(comparison.delta, comparison.baseTotal)})`
+    `${names[0]}: ${fmt(comparison.baseTotal, digits)}`,
+    `${names[1]}: ${fmt(comparison.currentTotal, digits)}`,
+    `Change: ${fmtSigned(comparison.delta, agg)} (${pct(comparison.delta, comparison.baseTotal)})`
   );
   if (comparison.positives.length || comparison.negatives.length) {
-    lines.push("", "Top movers");
+    lines.push("", over ? "What moved" : `${names[1]} against ${names[0]}`);
     comparison.positives.forEach((d) => lines.push(`  ▲ ${d.label}: ${fmtSigned(d.delta, agg)}`));
     comparison.negatives.forEach((d) => lines.push(`  ▼ ${d.label}: ${fmtSigned(d.delta, agg)}`));
   }
-  lines.push("", "Why it changed", comparison.narrative, "", CAPTION);
+  lines.push("", comparison.narrative, "", CAPTION);
   return lines.join("\n");
 }
 
 async function copyText(text) {
-  if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable in this browser.");
+  if (!navigator.clipboard?.writeText) throw new Error("This browser doesn't allow copying.");
   await navigator.clipboard.writeText(text);
 }
 
@@ -251,8 +200,11 @@ export default function CompareMode({ dataset, columns }) {
   const [agg, setAgg] = useState("count");
   const [metricColumn, setMetricColumn] = useState(numericColumns[0]?.name || "");
   const [dateColumn, setDateColumn] = useState(dateColumns[0]?.name || "");
-  const [dimensionColumn, setDimensionColumn] = useState(dimensionColumns[0]?.name || "");
+  const [breakdown, setBreakdown] = useState(dimensionColumns[0]?.name || "");
   const [compareColumn, setCompareColumn] = useState(segmentColumns[0]?.name || "");
+  // Two shops can't be broken down by shop: every other shop would be nothing.
+  const breakdowns = dimensionColumns.filter((c) => mode !== "filter" || dimensionColumns.length < 2 || c.name !== compareColumn);
+  const dimensionColumn = breakdowns.some((c) => c.name === breakdown) ? breakdown : breakdowns[0]?.name || "";
   const [baselineValue, setBaselineValue] = useState("");
   const [currentValue, setCurrentValue] = useState("");
   const [baselineStart, setBaselineStart] = useState("");
@@ -277,7 +229,7 @@ export default function CompareMode({ dataset, columns }) {
     const sum = summaryQuery.data;
     const group = sum?.columns.find((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= sum.total_rows);
     if (!group) return;
-    setDimensionColumn((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
+    setBreakdown((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
     setCompareColumn((cur) => (cur === segmentColumns[0]?.name ? group.name : cur));
   }, [summaryQuery.data, dimensionColumns, segmentColumns]);
 
@@ -328,18 +280,20 @@ export default function CompareMode({ dataset, columns }) {
         ? [{ col: compareColumn, op: "eq", value: effectiveCurrentValue }]
         : [];
 
+  const missing = mode === "dataset" && peerDataset
+    ? [dimensionColumn, agg !== "count" && metricColumn, dateColumn].filter((c) => c && !peerDataset.columns.some((p) => p.name === c))
+    : [];
   const canCompare =
     !!dimensionColumn &&
     (agg === "count" || !!metricColumn) &&
     (mode !== "time" || (!!dateColumn && effectiveRanges.baselineStart && effectiveRanges.currentStart)) &&
     (mode !== "filter" || (!!compareColumn && !!effectiveBaselineValue && !!effectiveCurrentValue)) &&
-    (mode !== "dataset" || !!peerDataset);
+    (mode !== "dataset" || (!!peerDataset && !missing.length));
 
   const baselineQuery = useQuery({
     queryKey: ["compare", "baseline", dataset.dataset_id, mode, metricParams, baselineFilters],
     queryFn: () => fetchComparison(dataset.dataset_id, { ...metricParams, filters: filtersParam(baselineFilters) }),
     enabled: canCompare,
-    placeholderData: keepPreviousData,
   });
 
   const currentDatasetId = mode === "dataset" ? peerDataset?.dataset_id : dataset.dataset_id;
@@ -347,14 +301,17 @@ export default function CompareMode({ dataset, columns }) {
     queryKey: ["compare", "current", currentDatasetId, mode, metricParams, currentFilters],
     queryFn: () => fetchComparison(currentDatasetId, { ...metricParams, filters: filtersParam(currentFilters) }),
     enabled: canCompare && !!currentDatasetId,
-    placeholderData: keepPreviousData,
   });
 
-  const comparison = useMemo(
-    () => buildComparison(baselineQuery.data, currentQuery.data, dimensionColumn, agg),
-    [baselineQuery.data, currentQuery.data, dimensionColumn, agg]
-  );
-  const seriesData = useMemo(() => seriesChartData(baselineQuery.data, currentQuery.data, colors), [baselineQuery.data, currentQuery.data, colors]);
+  const names =
+    mode === "time"
+      ? ["Before", "After"]
+      : mode === "filter"
+        ? [effectiveBaselineValue || "First group", effectiveCurrentValue || "Second group"]
+        : [dataset.name, peerDataset?.name || "The other file"];
+  const over = mode === "time";
+  const comparison = buildComparison(baselineQuery.data, currentQuery.data, agg, { over, names });
+  const seriesData = seriesChartData(baselineQuery.data, currentQuery.data, colors, names);
   const deltaData = useMemo(() => driverChartData(comparison.drivers, colors), [comparison.drivers, colors]);
 
   async function handlePeerUpload(file) {
@@ -369,7 +326,7 @@ export default function CompareMode({ dataset, columns }) {
       // uploaded file's columns don't line up with the current dataset's.
       setPeerWarning(columnMismatch(columns, ds.columns));
     } catch (e) {
-      setPeerError(e?.message || "Could not load comparison dataset.");
+      setPeerError(e?.message || "That file didn't open. Try again.");
     } finally {
       setPeerBusy(false);
     }
@@ -383,17 +340,18 @@ export default function CompareMode({ dataset, columns }) {
     setCurrentValue(segmentValues[0]);
   }
 
-  const isLoading = baselineQuery.isLoading || currentQuery.isLoading || baselineQuery.isFetching || currentQuery.isFetching;
+  // Numbers from the last choice must never sit under the names of the new one.
+  const ready = !!baselineQuery.data && !!currentQuery.data;
   const error = baselineQuery.error || currentQuery.error;
   const deltaTone = comparison.delta > 0 ? "good" : comparison.delta < 0 ? "bad" : "default";
-  const metricTitle = agg === "count" ? "Row count" : `${AGG_LABEL[agg]} ${prettyName(metricColumn)}`;
+  const metricTitle = agg === "count" ? "Number of rows" : `${AGG_LABEL[agg]} ${prettyName(metricColumn)}`;
 
   const contextLine =
     mode === "time"
-      ? `Baseline ${effectiveRanges.baselineStart ? fmtDate(effectiveRanges.baselineStart) : "start"} to ${effectiveRanges.baselineEnd ? fmtDate(effectiveRanges.baselineEnd) : "end"}; current ${effectiveRanges.currentStart ? fmtDate(effectiveRanges.currentStart) : "start"} to ${effectiveRanges.currentEnd ? fmtDate(effectiveRanges.currentEnd) : "end"}.`
+      ? `Before: ${effectiveRanges.baselineStart ? fmtDate(effectiveRanges.baselineStart) : "start"} to ${effectiveRanges.baselineEnd ? fmtDate(effectiveRanges.baselineEnd) : "end"}. After: ${effectiveRanges.currentStart ? fmtDate(effectiveRanges.currentStart) : "start"} to ${effectiveRanges.currentEnd ? fmtDate(effectiveRanges.currentEnd) : "end"}.`
       : mode === "filter"
-        ? `${prettyName(compareColumn)}: ${effectiveBaselineValue || "baseline"} vs ${effectiveCurrentValue || "current"}.`
-        : `${dataset.name} vs ${peerDataset?.name || "comparison dataset"}.`;
+        ? `${prettyName(compareColumn)}: ${names[0]} and ${names[1]}.`
+        : `${names[0]} and ${names[1]}.`;
 
   function flashExport(msg, kind = "ok") {
     setExportMsg({ kind, msg });
@@ -407,7 +365,7 @@ export default function CompareMode({ dataset, columns }) {
       const res = await fn();
       flashExport(typeof res === "string" ? res : okMsg);
     } catch (e) {
-      flashExport(e?.message || "Export failed", "err");
+      flashExport(e?.message || "That didn't work. Try again.", "err");
     } finally {
       setExportBusy(null);
     }
@@ -416,8 +374,8 @@ export default function CompareMode({ dataset, columns }) {
   const onCopySummary = () =>
     runExport(
       "summary",
-      () => copyText(buildSummaryText({ metricTitle, contextLine, comparison, agg })),
-      "Summary copied to clipboard"
+      () => copyText(buildSummaryText({ metricTitle, contextLine, comparison, agg, names, over })),
+      "Summary copied"
     );
 
   const onCopyChart = () =>
@@ -427,24 +385,24 @@ export default function CompareMode({ dataset, columns }) {
         const config = seriesData
           ? { type: "line", data: seriesData, title: metricTitle }
           : deltaData
-            ? { type: "bar", data: deltaData, title: `${metricTitle} — driver deltas` }
+            ? { type: "bar", data: deltaData, title: `${metricTitle}: change by group` }
             : null;
-        if (!config) throw new Error("No chartable comparison to copy yet.");
+        if (!config) throw new Error("There is no chart to copy yet.");
         const { copyChartToClipboard } = await import("../lib/chartExport");
         const r = await copyChartToClipboard(config);
-        return r === "copied" ? "Chart copied to clipboard" : "Clipboard blocked — downloaded instead";
+        return r === "copied" ? "Chart copied" : "Copying was blocked, so the chart was downloaded";
       },
-      "Chart copied to clipboard"
+      "Chart copied"
     );
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-slate-50">Compare two slices</h2>
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-slate-50">Compare two parts</h2>
       <p className="mt-1 max-w-2xl text-sm text-slate-400">
         Two periods, two groups or two files. See what changed and which group moved it most.
       </p>
         <div className="mt-5 space-y-5">
-          <div className="flex flex-wrap gap-2" aria-label="Compare mode type">
+          <div className="flex flex-wrap gap-2" aria-label="What to compare">
             <ModeButton active={mode === "time"} disabled={!dateColumns.length} onClick={() => setMode("time")}>
               Periods
             </ModeButton>
@@ -456,18 +414,17 @@ export default function CompareMode({ dataset, columns }) {
             </ModeButton>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="panel p-5">
+          <div className="panel p-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label="Metric">
+                <Field label="What to measure">
                   <select className={inputClass} value={agg} onChange={(e) => setAgg(e.target.value)}>
-                    <option value="count">Row count</option>
+                    <option value="count">Number of rows</option>
                     <option value="sum" disabled={!numericColumns.length}>Total</option>
                     <option value="avg" disabled={!numericColumns.length}>Average</option>
                   </select>
                 </Field>
                 {agg !== "count" && (
-                  <Field label="Numeric column">
+                  <Field label="Number column">
                     <select className={inputClass} value={metricColumn} onChange={(e) => setMetricColumn(e.target.value)}>
                       {numericColumns.map((c) => (
                         <option key={c.name} value={c.name}>{c.name}</option>
@@ -481,33 +438,33 @@ export default function CompareMode({ dataset, columns }) {
                   </select>
                 </Field>
                 <Field label="Break down by">
-                  <select className={inputClass} value={dimensionColumn} onChange={(e) => setDimensionColumn(e.target.value)} disabled={!dimensionColumns.length}>
-                    {dimensionColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  <select className={inputClass} value={dimensionColumn} onChange={(e) => setBreakdown(e.target.value)} disabled={!dimensionColumns.length}>
+                    {breakdowns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                   </select>
                 </Field>
               </div>
 
               {mode === "time" && (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <RangeFields title="Baseline range" start={effectiveRanges.baselineStart} end={effectiveRanges.baselineEnd} onStart={setBaselineStart} onEnd={setBaselineEnd} />
-                  <RangeFields title="Current range" start={effectiveRanges.currentStart} end={effectiveRanges.currentEnd} onStart={setCurrentStart} onEnd={setCurrentEnd} />
+                  <RangeFields title="Before" start={effectiveRanges.baselineStart} end={effectiveRanges.baselineEnd} onStart={setBaselineStart} onEnd={setBaselineEnd} />
+                  <RangeFields title="After" start={effectiveRanges.currentStart} end={effectiveRanges.currentEnd} onStart={setCurrentStart} onEnd={setCurrentEnd} />
                 </div>
               )}
 
               {mode === "filter" && (
                 <div className="mt-4 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <Field label="Group column">
+                    <Field label="Column">
                       <select className={inputClass} value={compareColumn} onChange={(e) => setCompareColumn(e.target.value)}>
                         {segmentColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                       </select>
                     </Field>
-                    <Field label="Baseline group">
+                    <Field label="First group">
                       <select className={inputClass} value={effectiveBaselineValue} onChange={(e) => setBaselineValue(e.target.value)} disabled={valuesQuery.isLoading || !segmentValues.length}>
                         {segmentValues.map((v) => <option key={v} value={v}>{v}</option>)}
                       </select>
                     </Field>
-                    <Field label="Current group">
+                    <Field label="Second group">
                       <select className={inputClass} value={effectiveCurrentValue} onChange={(e) => setCurrentValue(e.target.value)} disabled={valuesQuery.isLoading || !segmentValues.length}>
                         {segmentValues.map((v) => <option key={v} value={v}>{v}</option>)}
                       </select>
@@ -527,8 +484,8 @@ export default function CompareMode({ dataset, columns }) {
                     </button>
                     <span className="text-xs text-slate-500">
                       {segmentValues.length >= 2
-                        ? `Compares ${prettyName(compareColumn)} "${segmentValues[1]}" vs "${segmentValues[0]}" in one click.`
-                        : "Pick a column with at least two values to load an example."}
+                        ? `Compares ${segmentValues[1]} and ${segmentValues[0]}.`
+                        : "Pick a column with at least two values to see an example."}
                     </span>
                   </div>
                 </div>
@@ -537,7 +494,7 @@ export default function CompareMode({ dataset, columns }) {
               {mode === "dataset" && (
                 <div className="mt-4 rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-3">
                   <label className="block text-xs font-medium text-slate-500" htmlFor="compare-file">
-                    Current dataset
+                    The other file
                   </label>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <input
@@ -547,49 +504,45 @@ export default function CompareMode({ dataset, columns }) {
                       onChange={(e) => handlePeerUpload(e.target.files?.[0])}
                       className="block text-sm text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-pulse-500 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-accent-ink hover:file:bg-pulse-600"
                     />
-                    {peerBusy && <Spinner label="Loading dataset…" />}
+                    {peerBusy && <Spinner label="Opening the file…" />}
                     {peerDataset && <span className="text-sm text-emerald-300">{peerDataset.name} loaded</span>}
                   </div>
                   {peerError && <p className="mt-2 text-sm text-red-400">{peerError}</p>}
-                  {peerWarning && (
+                  {peerWarning && !missing.length && (
                     <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
                       <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M12 9v4m0 4h.01M10.3 3.86l-8.5 14.7A2 2 0 003.5 21h17a2 2 0 001.7-2.44l-8.5-14.7a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                       <span>
-                        This file's columns don't match your current dataset — expected:{" "}
-                        <span className="font-medium text-amber-100">{peerWarning.expected.join(", ") || "—"}</span>. The comparison may be inaccurate.
+                        This file's columns are different. It should have:{" "}
+                        <span className="font-medium text-amber-100">{peerWarning.expected.join(", ") || "the same columns"}</span>. The numbers may be wrong.
                       </span>
                     </div>
                   )}
-                  <p className="mt-2 text-xs text-slate-500">Use a dataset with matching column names for the cleanest comparison.</p>
+                  <p className="mt-2 text-xs text-slate-500">Both files should have the same column names.</p>
                 </div>
               )}
             </div>
 
-            <div className="panel p-5">
-              <p className="text-xs text-slate-500">Comparing</p>
-              <h3 className="mt-1 font-semibold text-slate-100">{metricTitle}</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                {mode === "time" && `Baseline ${effectiveRanges.baselineStart ? fmtDate(effectiveRanges.baselineStart) : "start"} to ${effectiveRanges.baselineEnd ? fmtDate(effectiveRanges.baselineEnd) : "end"}; current ${effectiveRanges.currentStart ? fmtDate(effectiveRanges.currentStart) : "start"} to ${effectiveRanges.currentEnd ? fmtDate(effectiveRanges.currentEnd) : "end"}.`}
-                {mode === "filter" && `${prettyName(compareColumn)}: ${effectiveBaselineValue || "baseline"} vs ${effectiveCurrentValue || "current"}.`}
-                {mode === "dataset" && `${dataset.name} vs ${peerDataset?.name || "comparison dataset"}.`}
-              </p>
-            </div>
-          </div>
 
           {!canCompare && (
             <p className="panel p-5 text-sm text-slate-400">
-              Choose a valid baseline and current slice to generate the comparison.
+              {missing.length
+                ? `${peerDataset.name} has no column called ${[...new Set(missing)].join(" or ")}, so these two files can't be compared this way.`
+                : "Choose the two parts to compare."}
             </p>
           )}
           {error && <p className="rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error.message}</p>}
 
-          {canCompare && !error && (
+          {canCompare && !error && !ready && (
+            <div className="panel flex h-72 items-center justify-center"><Spinner label="Comparing…" /></div>
+          )}
+
+          {canCompare && !error && ready && (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatCard label="Baseline" value={fmt(comparison.baseTotal, agg === "count" ? 0 : 2)} />
-                <StatCard label="Current" value={fmt(comparison.currentTotal, agg === "count" ? 0 : 2)} />
+                <StatCard label={names[0]} value={fmt(comparison.baseTotal, agg === "count" ? 0 : 2)} />
+                <StatCard label={names[1]} value={fmt(comparison.currentTotal, agg === "count" ? 0 : 2)} />
                 <StatCard label="Difference" value={fmtSigned(comparison.delta, agg)} tone={deltaTone} />
                 <StatCard label="Change" value={pct(comparison.delta, comparison.baseTotal)} tone={deltaTone} />
               </div>
@@ -598,20 +551,19 @@ export default function CompareMode({ dataset, columns }) {
                 <div className="panel p-5">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <h3 className="font-semibold text-slate-100">{seriesData ? "Over time" : "Change by group"}</h3>
-                    {isLoading && <Spinner label="Comparing…" />}
                   </div>
                   <div className="h-64 lg:h-[22rem]">
-                    {seriesData ? <Line data={seriesData} options={axisOptions(theme, { legend: true, wholeNumbers: agg === "count" })} /> : deltaData ? <Bar data={deltaData} options={axisOptions(theme, { horizontal: true, wholeNumbers: agg === "count" })} /> : <p className="text-sm text-slate-500">No chartable comparison data yet.</p>}
+                    {seriesData ? <Line data={seriesData} options={axisOptions(theme, { legend: true, wholeNumbers: agg === "count" })} /> : deltaData ? <Bar data={deltaData} options={axisOptions(theme, { horizontal: true, wholeNumbers: agg === "count" })} /> : <p className="text-sm text-slate-500">Nothing to draw yet.</p>}
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div className="panel p-5">
-                    <h3 className="font-semibold text-slate-100">Why it changed</h3>
+                    <h3 className="font-semibold text-slate-100">{over ? "What moved it" : "Where they differ"}</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-300">{comparison.narrative}</p>
                   </div>
-                  <DriverList title="Went up" rows={comparison.positives} agg={agg} empty="Nothing went up." />
-                  <DriverList title="Went down" rows={comparison.negatives} agg={agg} empty="Nothing went down." />
+                  <DriverList title={over ? "Went up" : `Higher in ${names[1]}`} rows={comparison.positives} agg={agg} empty={over ? "Nothing went up." : "None"} />
+                  <DriverList title={over ? "Went down" : `Lower in ${names[1]}`} rows={comparison.negatives} agg={agg} empty={over ? "Nothing went down." : "None"} />
                 </div>
               </div>
 

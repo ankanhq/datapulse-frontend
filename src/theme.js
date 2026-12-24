@@ -26,21 +26,24 @@ export function useTheme() {
 }
 
 // Series colours, in fixed order. Both sets were checked for contrast against
-// their panel and for separation under colour-vision deficiency.
+// their panel and for separation under colour-vision deficiency. The same place in
+// both lists is the same hue, so a picture saved in dark mode can use the light one.
 const CHART = {
   light: {
-    series: ["#0D1418", "#2A6FD6", "#D9730D", "#8B4FC6", "#C2356B", "#B08900", "#1B93A6", "#D1453B"],
-    fill: "rgba(13,20,24,0.06)",
+    series: ["#0F68A2", "#D9560D", "#12958A", "#A97800", "#8B4FC6", "#3C8A3F", "#5A63D8", "#C2356B"],
+    main: "#0F68A2", // one series on its own: the water blue
+    fill: "rgba(15,104,162,0.10)",
     muted: "#929DA3",
-    down: "#D9730D",
+    down: "#D9560D",
     text: "#5C686F",
     grid: "rgba(13,20,24,0.07)",
     tip: "#0D1418",
     tipText: "#FFFFFF",
   },
   dark: {
-    series: ["#E8ECEE", "#EE6A5B", "#4C8DEB", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
-    fill: "rgba(255,255,255,0.07)",
+    series: ["#1E9FE0", "#EE6A5B", "#1FA79A", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
+    main: "#22B8FB",
+    fill: "rgba(34,184,251,0.12)",
     muted: "#6C777D",
     down: "#EE6A5B",
     text: "#929DA3",
@@ -51,6 +54,14 @@ const CHART = {
 };
 
 export const chartColors = (theme) => CHART[theme];
+
+/** The light colour that stands for a dark one; saved pictures are always white. */
+const ON_WHITE = new Map([
+  ...CHART.dark.series.map((c, i) => [c, CHART.light.series[i]]),
+  ...["main", "fill", "muted", "down"].map((k) => [CHART.dark[k], CHART.light[k]]),
+]);
+export const onWhite = (color) =>
+  Array.isArray(color) ? color.map(onWhite) : ON_WHITE.get(color) ?? color;
 
 /** Chart.js options shared by every on-screen axis chart. */
 export function axisOptions(theme, { horizontal = false, legend = false, wholeNumbers = false } = {}) {

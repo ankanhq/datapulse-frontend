@@ -5,6 +5,8 @@ import { prefersReducedMotion } from "./evidenceVisuals";
 import { deriveTakeaways } from "./keyTakeaways";
 import AdaptiveChart from "./AdaptiveChart";
 import { findingValue } from "../lib/findingValue";
+import { tilt } from "../lib/tilt";
+import CountUp from "./CountUp";
 import SheetSlice from "./SheetSlice";
 import FixIt from "./FixIt";
 import ColumnProfiles from "./ColumnProfiles";
@@ -46,13 +48,14 @@ function StandsOut({ dataset, onOpenInsight }) {
           <li key={t.rank}>
             <button
               type="button"
+              {...tilt}
               onClick={() => onOpenInsight(id)}
               className="slice-card panel group flex h-full w-full flex-col p-6 pt-4 text-left"
             >
               {insight?.evidence_rows?.length > 0 && <SheetSlice dataset={dataset} insight={insight} marked={fig?.marked} />}
               {fig && (
                 <span className={`relative mb-3 font-display text-[2.75rem] font-semibold leading-none tracking-tight mid:text-4xl ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
-                  {fig.value}
+                  <CountUp value={fig.value} />
                 </span>
               )}
               <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>

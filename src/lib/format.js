@@ -42,3 +42,6 @@ export function dateAxisLabels(values, interval) {
   const f = new Intl.DateTimeFormat(undefined, opts);
   return dates.map((d, i) => (d ? f.format(d) : String(values[i])));
 }
+
+/** "1 row", "2,340 rows". */
+export const countOf = (n, word) => `${Number(n).toLocaleString()} ${word}${Number(n) === 1 ? "" : "s"}`;
