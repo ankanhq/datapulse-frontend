@@ -74,7 +74,7 @@ export default function ProfileEditor({ user, name, picture, onClose }) {
     >
       <form onSubmit={save} className="flex min-h-0 w-full flex-col">
         <div className="flex items-center gap-4 border-b border-slate-800 p-5 sm:p-6">
-          <span key={draft || "letter"} className="alive"><Avatar picture={draft} label={newName || name} className="h-20 w-20 sm:h-24 sm:w-24" /></span>
+          <span key={draft || "letter"} className="alive"><Avatar picture={draft} label={guest ? "Guest" : newName || name} className="h-20 w-20 sm:h-24 sm:w-24" /></span>
           <div className="min-w-0 flex-1">
             <h2 id="profile-title" className="text-xl font-semibold text-slate-50">Your profile</h2>
             {guest ? (
