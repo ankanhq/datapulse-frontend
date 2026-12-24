@@ -101,8 +101,8 @@ export default function WaterFront({ words, actions, form = false, footer }) {
         </div>
 
         <section aria-hidden={!down} className={`pointer-events-none absolute bottom-0 left-0 right-0 mx-auto max-w-[1480px] px-5 pb-10 sm:px-10 lg:px-14 lg:pb-16 ${move} ${down ? "delay-300" : "invisible translate-y-8 opacity-0"}`}>
-          <p className="font-display text-[min(21vw,8rem)] font-semibold leading-[0.9] tracking-tight text-slate-50">185,000</p>
-          <p className="mt-4 max-w-[30ch] text-xl leading-snug text-slate-200">One saree bill has two extra zeros. Every other bill in this made-up shop is under 5,000.</p>
+          <p className="font-display text-[min(21vw,8rem)] font-semibold leading-[0.9] tracking-tight text-slate-50">18,500</p>
+          <p className="mt-4 max-w-[30ch] text-xl leading-snug text-slate-200">One jacket has two extra zeros. It should be 185. (A made-up shop.)</p>
         </section>
       </div>
     </main>
