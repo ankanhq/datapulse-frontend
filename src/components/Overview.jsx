@@ -98,7 +98,7 @@ export default function Overview({ dataset, onOpenInsight, onFix, fixAsked }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
       <Ask datasetId={datasetId} onFix={onFix} />
       {groups.length > 0 && <SharePanel datasetId={datasetId} columns={columns} groups={groups} />}
