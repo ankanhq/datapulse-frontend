@@ -51,8 +51,9 @@ export default function Ask({ datasetId, onFix }) {
 
   const questions = ideas.data?.questions ?? [];
   return (
-    <section className="space-y-4">
-      <div className="panel p-5 sm:p-6">
+    <>
+      {/* On a phone the finding cards fill two screens, so the box comes before them. */}
+      <section className="panel order-first p-5 sm:p-6 md:order-none">
         <h3 className="font-display text-xl font-semibold tracking-tight text-slate-50">Ask about your file</h3>
         <p className="mt-1 text-sm text-slate-400">Type a question. The answer is worked out from your rows.</p>
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
@@ -63,11 +64,19 @@ export default function Ask({ datasetId, onFix }) {
             enterKeyHint="search"
             autoComplete="off"
             aria-label="Your question"
-            placeholder={questions[0]?.question ?? "Type a question"}
+            placeholder="Type your question"
             className="field min-w-0 flex-1 px-4 py-3 text-base"
           />
           <button type="submit" disabled={!text.trim()} className="btn-primary shrink-0 px-5">Ask</button>
         </form>
+        {/* The question cards are far below on a phone, so a few are offered here too. */}
+        {!asked && questions.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2 md:hidden">
+            {questions.slice(0, 3).map((q) => (
+              <button key={q.question} type="button" onClick={() => ask(q.question)} className="btn max-w-full whitespace-normal text-left">{q.question}</button>
+            ))}
+          </div>
+        )}
         <div ref={answerRef} aria-live="polite" className="scroll-mb-28 scroll-mt-20">
           {asked && (
             <div className="mt-5 border-t border-slate-800 pt-5">
@@ -81,9 +90,9 @@ export default function Ask({ datasetId, onFix }) {
             </div>
           )}
         </div>
-      </div>
+      </section>
       {questions.length > 0 && (
-        <div>
+        <section>
           <h3 className="font-display text-xl font-semibold tracking-tight text-slate-50">Good questions for this file</h3>
           <p className="mt-1 text-sm text-slate-400">Tap one to see the chart and the rows.</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -106,9 +115,9 @@ export default function Ask({ datasetId, onFix }) {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-    </section>
+    </>
   );
 }
 
