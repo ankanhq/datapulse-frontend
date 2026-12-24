@@ -25,27 +25,28 @@ export function useTheme() {
   }, current);
 }
 
-// Series colours, in fixed order. Both sets were checked for contrast against
+// Series colours, in fixed order: ink first, colour only when there are several.
+// Both sets were checked for contrast against
 // their panel and for separation under colour-vision deficiency. The same place in
 // both lists is the same hue, so a picture saved in dark mode can use the light one.
 const CHART = {
   light: {
-    series: ["#0F68A2", "#D9560D", "#12958A", "#A97800", "#8B4FC6", "#3C8A3F", "#5A63D8", "#C2356B"],
-    main: "#0F68A2", // one series on its own: the water blue
-    fill: "rgba(15,104,162,0.10)",
+    series: ["#0D1418", "#D9560D", "#12958A", "#A97800", "#8B4FC6", "#3C8A3F", "#5A63D8", "#C2356B"],
+    main: "#0D1418", // one series on its own
+    fill: "rgba(13,20,24,0.07)",
     muted: "#929DA3",
-    down: "#D9560D",
+    down: "#929DA3",
     text: "#5C686F",
     grid: "rgba(13,20,24,0.07)",
     tip: "#0D1418",
     tipText: "#FFFFFF",
   },
   dark: {
-    series: ["#1E9FE0", "#EE6A5B", "#1FA79A", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
-    main: "#22B8FB",
-    fill: "rgba(34,184,251,0.12)",
+    series: ["#E8ECEE", "#EE6A5B", "#1FA79A", "#C08A1E", "#B06BD6", "#2E9E5B", "#7C86E8", "#E0609A"],
+    main: "#E8ECEE",
+    fill: "rgba(255,255,255,0.08)",
     muted: "#6C777D",
-    down: "#EE6A5B",
+    down: "#6C777D",
     text: "#929DA3",
     grid: "rgba(255,255,255,0.07)",
     tip: "#FAFBFB",

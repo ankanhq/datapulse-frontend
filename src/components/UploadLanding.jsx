@@ -269,8 +269,8 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && inputRef.current?.click()}
-          className={`slice-card group flex cursor-pointer flex-col items-center rounded-[28px] px-6 pb-9 pt-7 text-center transition-colors ${
-            dragging ? "bg-pulse-500/25" : "bg-pulse-500/10 hover:bg-pulse-500/15"
+          className={`slice-card group flex cursor-pointer flex-col items-center panel px-6 pb-9 pt-7 text-center ${
+            dragging ? "!border-marker" : ""
           } ${busy ? "pointer-events-none" : ""}`}
         >
           <input

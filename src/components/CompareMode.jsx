@@ -222,7 +222,7 @@ async function copyText(text) {
 }
 
 function StatCard({ label, value, tone = "default" }) {
-  const toneClass = tone === "good" ? "text-emerald-300" : tone === "bad" ? "text-orange-300" : "text-slate-50";
+  const toneClass = tone === "good" ? "text-emerald-300" : tone === "bad" ? "text-slate-300" : "text-slate-50";
   return (
     <div className="panel p-5">
       <p className="text-xs text-slate-500">{label}</p>
@@ -686,7 +686,7 @@ function DriverList({ title, rows, agg, empty }) {
           {rows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0 truncate text-slate-300" title={row.label}>{row.label}</span>
-              <span className={row.delta >= 0 ? "font-medium text-emerald-300" : "font-medium text-orange-300"}>{fmtSigned(row.delta, agg)}</span>
+              <span className={row.delta >= 0 ? "font-medium text-emerald-300" : "font-medium text-slate-300"}>{fmtSigned(row.delta, agg)}</span>
             </div>
           ))}
         </div>
