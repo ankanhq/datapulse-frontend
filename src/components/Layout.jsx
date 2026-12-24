@@ -2,6 +2,7 @@ import ColdStartBanner from "./ColdStartBanner";
 import AccountMenu from "./AccountMenu";
 import AdminButton from "./AdminButton";
 import GuestBanner from "./GuestBanner";
+import PoolLight from "./PoolLight";
 import Icon, { Logo } from "./icons";
 import { toggleTheme, useTheme } from "../theme";
 
@@ -22,9 +23,10 @@ export function ThemeToggle() {
 
 export default function Layout({ children, user = null, onSignOut = null }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative isolate flex min-h-screen flex-col">
+      <PoolLight />
       <ColdStartBanner />
-      <header className="sticky top-0 z-30 bg-slate-950/70 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 bg-slate-950/40 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-2 px-4 sm:px-6">
           <a href="/" aria-label="Rowmira home" className="rounded-md">
             <Logo />

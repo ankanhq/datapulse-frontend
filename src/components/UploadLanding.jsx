@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchSummary, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
 import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
+import { tilt } from "../lib/tilt";
 import SheetDrop from "./SheetDrop";
 import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
@@ -264,10 +265,11 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
+          {...tilt}
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !busy && inputRef.current?.click()}
-          className={`group flex cursor-pointer flex-col items-center rounded-[28px] px-6 pb-9 pt-7 text-center transition-colors ${
+          className={`slice-card group flex cursor-pointer flex-col items-center rounded-[28px] px-6 pb-9 pt-7 text-center transition-colors ${
             dragging ? "bg-pulse-500/25" : "bg-pulse-500/10 hover:bg-pulse-500/15"
           } ${busy ? "pointer-events-none" : ""}`}
         >
@@ -295,7 +297,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         </div>
       ) : mode === "paste" ? (
         /* Paste box */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
+        <div className="panel p-4">
           <textarea
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
@@ -303,7 +305,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
             spellCheck={false}
             rows={9}
             placeholder={PASTE_PLACEHOLDER}
-            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
+            className="w-full resize-y rounded-2xl border border-slate-700 bg-slate-900 p-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-pulse-500 focus:outline-none focus:ring-1 focus:ring-pulse-500"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
@@ -321,7 +323,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         </div>
       ) : (
         /* Google Sheet (published CSV link) */
-        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4">
+        <div className="panel p-4">
           <label htmlFor="sheet-link" className="block text-sm font-medium text-slate-200">Google Sheet link</label>
           <p className="mt-1 text-xs text-slate-400">
             In Google Sheets, press <span className="text-slate-300">Share</span>, set General access to{" "}

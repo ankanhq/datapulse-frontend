@@ -26,7 +26,7 @@ function Card({ insight }) {
   // tucked behind a "Show the math" toggle, mirroring the live dashboard.
   const [showMath, setShowMath] = useState(false);
   return (
-    <article id={`insight-${insight.id}`} className="rounded-2xl border border-slate-700/70 bg-slate-900 p-4 sm:p-5">
+    <article id={`insight-${insight.id}`} className="panel p-4 sm:p-5">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <h4 className="text-base font-semibold text-slate-50">{cleanTitle(insight.title)}</h4>
         <Strength insight={insight} />
@@ -114,7 +114,7 @@ export default function ReportView({ token }) {
 
   return (
     <div className="animate-fade-in space-y-6">
-      <div className="rounded-2xl border border-pulse-500/30 bg-slate-900 p-5">
+      <div className="panel p-5">
         <h2 className="mt-1 text-xl font-semibold text-slate-50">
           {data.dataset_name || "Saved report"}
         </h2>
