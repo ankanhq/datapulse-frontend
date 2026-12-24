@@ -1,5 +1,6 @@
 import ColdStartBanner from "./ColdStartBanner";
 import AccountMenu from "./AccountMenu";
+import AdminButton from "./AdminButton";
 import GuestBanner from "./GuestBanner";
 import Icon, { Logo } from "./icons";
 import { toggleTheme, useTheme } from "../theme";
@@ -30,6 +31,7 @@ export default function Layout({ children, user = null, onSignOut = null }) {
           </a>
           <span className="ml-auto" />
           <ThemeToggle />
+          <AdminButton user={user} />
           {user && <AccountMenu user={user} onSignOut={onSignOut} />}
         </div>
       </header>
