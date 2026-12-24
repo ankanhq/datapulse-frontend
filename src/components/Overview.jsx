@@ -4,14 +4,16 @@ import { fetchInsights, fetchSummary } from "../api";
 import { prefersReducedMotion } from "./evidenceVisuals";
 import { deriveTakeaways } from "./keyTakeaways";
 import AdaptiveChart from "./AdaptiveChart";
-import { findingFigure } from "./FindingFigure";
+import { findingValue } from "../lib/findingValue";
+import SheetSlice from "./SheetSlice";
 import FixIt from "./FixIt";
 import ColumnProfiles from "./ColumnProfiles";
 import Icon from "./icons";
 import Spinner from "./Spinner";
 
 /** The backend's headline findings, each opening its proof. */
-function StandsOut({ datasetId, onOpenInsight }) {
+function StandsOut({ dataset, onOpenInsight }) {
+  const datasetId = dataset.dataset_id;
   // Same key as Evidence's first load, so opening that view is instant.
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["insights", datasetId, "founder", null],
@@ -35,23 +37,22 @@ function StandsOut({ datasetId, onOpenInsight }) {
     );
   }
   return (
-    <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-4 overflow-x-clip md:grid-cols-3">
       {items.map((t) => {
         const id = `top_insight_${t.rank}`;
-        const fig = findingFigure((byId[id] ?? byId[t.source_insight])?.supporting_metrics);
+        const insight = byId[id] ?? byId[t.source_insight];
+        const fig = findingValue(insight?.supporting_metrics);
         return (
           <li key={t.rank}>
             <button
               type="button"
               onClick={() => onOpenInsight(id)}
-              className="panel group flex h-full w-full flex-col p-6 text-left transition duration-300 hover:-translate-y-1 hover:bg-slate-800"
+              className="slice-card panel group flex h-full w-full flex-col p-6 pt-4 text-left"
             >
+              {insight?.evidence_rows?.length > 0 && <SheetSlice dataset={dataset} insight={insight} marked={fig?.marked} />}
               {fig && (
-                <span className="mb-5 flex w-full items-start justify-between gap-2 mid:flex-col">
-                  <span className={`shrink-0 font-display text-[2.75rem] font-semibold mid:text-4xl leading-none tracking-tight ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
-                    {fig.value}
-                  </span>
-                  <span className="-mr-2 -mt-2 flex min-w-0 justify-end mid:m-0 mid:w-28 [&>svg]:h-auto [&>svg]:min-w-0 [&>svg]:shrink">{fig.figure}</span>
+                <span className={`relative mb-3 font-display text-[2.75rem] font-semibold leading-none tracking-tight mid:text-4xl ${fig.marked ? "text-marker-text" : "text-slate-50"}`}>
+                  {fig.value}
                 </span>
               )}
               <span className="text-[15px] leading-relaxed text-slate-300">{t.text}</span>
@@ -87,7 +88,7 @@ export default function Overview({ dataset, onOpenInsight }) {
 
   return (
     <div className="space-y-5">
-      <StandsOut datasetId={datasetId} onOpenInsight={onOpenInsight} />
+      <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
       <FixIt dataset={dataset} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart

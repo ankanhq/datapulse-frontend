@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchShared } from "../api";
 import { fmtDate, fmtNumber } from "../lib/format";
-import { findingFigure } from "./FindingFigure";
+import { findingValue } from "../lib/findingValue";
 import Spinner from "./Spinner";
 
 /** The public page behind a share link. No sign-in, and nothing here can change
@@ -48,7 +48,7 @@ export default function SharedReport({ token }) {
       </p>
       <ul className="mt-8 space-y-4">
         {data.findings.map((f, i) => {
-          const fig = findingFigure(f.metrics);
+          const fig = findingValue(f.metrics);
           return (
             <li key={i} className="panel overflow-hidden">
               <div className="flex items-center justify-between gap-4 p-6">
@@ -60,7 +60,6 @@ export default function SharedReport({ token }) {
                   )}
                   <p className={`text-[17px] leading-relaxed text-slate-200 ${fig ? "mt-4" : ""}`}>{f.text}</p>
                 </div>
-                {fig && <div className="hidden sm:block">{fig.figure}</div>}
               </div>
               {f.rows?.length > 0 && <Rows columns={f.columns} rows={f.rows} />}
             </li>
