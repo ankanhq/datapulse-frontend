@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -16,6 +16,7 @@ import { fetchComparison, fetchSummary, uploadDataset } from "../api";
 import { dateAxisLabels, fmtDate } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Spinner from "./Spinner";
+import { buildComparison, fmt, fmtSigned, pct } from "../lib/comparison";
 
 ChartJS.register(
   CategoryScale,
@@ -41,22 +42,6 @@ function prettyName(name) {
     .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-function fmt(value, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
-}
-
-function fmtSigned(value, agg) {
-  const n = Number(value) || 0;
-  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
-  return `${sign}${fmt(Math.abs(n), agg === "count" ? 0 : 2)}`;
-}
-
-function pct(delta, baseline) {
-  const base = Number(baseline) || 0;
-  if (!base) return "New";
-  return `${delta >= 0 ? "+" : ""}${((delta / Math.abs(base)) * 100).toFixed(1)}%`;
-}
 
 function dateOnly(value) {
   if (!value) return "";
@@ -104,41 +89,6 @@ function splitDateRange(summary, dateColumn) {
     baselineEnd: dateOnly(mid),
     currentStart: dateOnly(currentStart > end ? mid : currentStart),
     currentEnd: dateOnly(end),
-  };
-}
-
-function buildComparison(baseline, current, agg) {
-  const baseTotal = Number(baseline?.total) || 0;
-  const currentTotal = Number(current?.total) || 0;
-  const delta = currentTotal - baseTotal;
-  const driverMap = new Map();
-  for (const d of baseline?.drivers || []) {
-    driverMap.set(d.label, { label: d.label, baseline: Number(d.value) || 0, current: 0 });
-  }
-  for (const d of current?.drivers || []) {
-    const row = driverMap.get(d.label) || { label: d.label, baseline: 0, current: 0 };
-    row.current = Number(d.value) || 0;
-    driverMap.set(d.label, row);
-  }
-  const drivers = Array.from(driverMap.values())
-    .map((d) => ({ ...d, delta: d.current - d.baseline }))
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-
-  const top = drivers[0];
-  const direction = delta > 0 ? "went up" : delta < 0 ? "went down" : "";
-  const metricLabel = agg === "count" ? "Rows" : AGG_LABEL[agg];
-  const driverText = top
-    ? `${top.label} changed the most (${fmtSigned(top.delta, agg)}).`
-    : "No group stood out.";
-
-  return {
-    baseTotal,
-    currentTotal,
-    delta,
-    drivers,
-    positives: drivers.filter((d) => d.delta > 0).slice(0, 4),
-    negatives: drivers.filter((d) => d.delta < 0).slice(0, 4),
-    narrative: `${direction ? `${metricLabel} ${direction} by ${fmt(Math.abs(delta), agg === "count" ? 0 : 2)} (${pct(delta, baseTotal)}).` : `${metricLabel} stayed the same.`} ${driverText}`,
   };
 }
 
@@ -195,7 +145,7 @@ const CAPTION = "rowmira.vercel.app";
 
 // Deterministic, meeting-ready plaintext summary of the current comparison —
 // paste straight into Slack, email, or notes.
-function buildSummaryText({ metricTitle, contextLine, comparison, agg, names }) {
+function buildSummaryText({ metricTitle, contextLine, comparison, agg, names, over }) {
   const digits = agg === "count" ? 0 : 2;
   const lines = [
     `${metricTitle}, compared in Rowmira`,
@@ -208,7 +158,7 @@ function buildSummaryText({ metricTitle, contextLine, comparison, agg, names }) 
     `Change: ${fmtSigned(comparison.delta, agg)} (${pct(comparison.delta, comparison.baseTotal)})`
   );
   if (comparison.positives.length || comparison.negatives.length) {
-    lines.push("", "What moved");
+    lines.push("", over ? "What moved" : `${names[1]} against ${names[0]}`);
     comparison.positives.forEach((d) => lines.push(`  ▲ ${d.label}: ${fmtSigned(d.delta, agg)}`));
     comparison.negatives.forEach((d) => lines.push(`  ▼ ${d.label}: ${fmtSigned(d.delta, agg)}`));
   }
@@ -250,8 +200,11 @@ export default function CompareMode({ dataset, columns }) {
   const [agg, setAgg] = useState("count");
   const [metricColumn, setMetricColumn] = useState(numericColumns[0]?.name || "");
   const [dateColumn, setDateColumn] = useState(dateColumns[0]?.name || "");
-  const [dimensionColumn, setDimensionColumn] = useState(dimensionColumns[0]?.name || "");
+  const [breakdown, setBreakdown] = useState(dimensionColumns[0]?.name || "");
   const [compareColumn, setCompareColumn] = useState(segmentColumns[0]?.name || "");
+  // Two shops can't be broken down by shop: every other shop would be nothing.
+  const breakdowns = dimensionColumns.filter((c) => mode !== "filter" || dimensionColumns.length < 2 || c.name !== compareColumn);
+  const dimensionColumn = breakdowns.some((c) => c.name === breakdown) ? breakdown : breakdowns[0]?.name || "";
   const [baselineValue, setBaselineValue] = useState("");
   const [currentValue, setCurrentValue] = useState("");
   const [baselineStart, setBaselineStart] = useState("");
@@ -276,7 +229,7 @@ export default function CompareMode({ dataset, columns }) {
     const sum = summaryQuery.data;
     const group = sum?.columns.find((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= sum.total_rows);
     if (!group) return;
-    setDimensionColumn((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
+    setBreakdown((cur) => (cur === dimensionColumns[0]?.name ? group.name : cur));
     setCompareColumn((cur) => (cur === segmentColumns[0]?.name ? group.name : cur));
   }, [summaryQuery.data, dimensionColumns, segmentColumns]);
 
@@ -327,18 +280,20 @@ export default function CompareMode({ dataset, columns }) {
         ? [{ col: compareColumn, op: "eq", value: effectiveCurrentValue }]
         : [];
 
+  const missing = mode === "dataset" && peerDataset
+    ? [dimensionColumn, agg !== "count" && metricColumn, dateColumn].filter((c) => c && !peerDataset.columns.some((p) => p.name === c))
+    : [];
   const canCompare =
     !!dimensionColumn &&
     (agg === "count" || !!metricColumn) &&
     (mode !== "time" || (!!dateColumn && effectiveRanges.baselineStart && effectiveRanges.currentStart)) &&
     (mode !== "filter" || (!!compareColumn && !!effectiveBaselineValue && !!effectiveCurrentValue)) &&
-    (mode !== "dataset" || !!peerDataset);
+    (mode !== "dataset" || (!!peerDataset && !missing.length));
 
   const baselineQuery = useQuery({
     queryKey: ["compare", "baseline", dataset.dataset_id, mode, metricParams, baselineFilters],
     queryFn: () => fetchComparison(dataset.dataset_id, { ...metricParams, filters: filtersParam(baselineFilters) }),
     enabled: canCompare,
-    placeholderData: keepPreviousData,
   });
 
   const currentDatasetId = mode === "dataset" ? peerDataset?.dataset_id : dataset.dataset_id;
@@ -346,19 +301,16 @@ export default function CompareMode({ dataset, columns }) {
     queryKey: ["compare", "current", currentDatasetId, mode, metricParams, currentFilters],
     queryFn: () => fetchComparison(currentDatasetId, { ...metricParams, filters: filtersParam(currentFilters) }),
     enabled: canCompare && !!currentDatasetId,
-    placeholderData: keepPreviousData,
   });
 
-  const comparison = useMemo(
-    () => buildComparison(baselineQuery.data, currentQuery.data, agg),
-    [baselineQuery.data, currentQuery.data, agg]
-  );
   const names =
     mode === "time"
       ? ["Before", "After"]
       : mode === "filter"
         ? [effectiveBaselineValue || "First group", effectiveCurrentValue || "Second group"]
         : [dataset.name, peerDataset?.name || "The other file"];
+  const over = mode === "time";
+  const comparison = buildComparison(baselineQuery.data, currentQuery.data, agg, { over, names });
   const seriesData = seriesChartData(baselineQuery.data, currentQuery.data, colors, names);
   const deltaData = useMemo(() => driverChartData(comparison.drivers, colors), [comparison.drivers, colors]);
 
@@ -388,7 +340,8 @@ export default function CompareMode({ dataset, columns }) {
     setCurrentValue(segmentValues[0]);
   }
 
-  const isLoading = baselineQuery.isLoading || currentQuery.isLoading || baselineQuery.isFetching || currentQuery.isFetching;
+  // Numbers from the last choice must never sit under the names of the new one.
+  const ready = !!baselineQuery.data && !!currentQuery.data;
   const error = baselineQuery.error || currentQuery.error;
   const deltaTone = comparison.delta > 0 ? "good" : comparison.delta < 0 ? "bad" : "default";
   const metricTitle = agg === "count" ? "Number of rows" : `${AGG_LABEL[agg]} ${prettyName(metricColumn)}`;
@@ -421,7 +374,7 @@ export default function CompareMode({ dataset, columns }) {
   const onCopySummary = () =>
     runExport(
       "summary",
-      () => copyText(buildSummaryText({ metricTitle, contextLine, comparison, agg, names })),
+      () => copyText(buildSummaryText({ metricTitle, contextLine, comparison, agg, names, over })),
       "Summary copied"
     );
 
@@ -485,8 +438,8 @@ export default function CompareMode({ dataset, columns }) {
                   </select>
                 </Field>
                 <Field label="Break down by">
-                  <select className={inputClass} value={dimensionColumn} onChange={(e) => setDimensionColumn(e.target.value)} disabled={!dimensionColumns.length}>
-                    {dimensionColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  <select className={inputClass} value={dimensionColumn} onChange={(e) => setBreakdown(e.target.value)} disabled={!dimensionColumns.length}>
+                    {breakdowns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                   </select>
                 </Field>
               </div>
@@ -555,7 +508,7 @@ export default function CompareMode({ dataset, columns }) {
                     {peerDataset && <span className="text-sm text-emerald-300">{peerDataset.name} loaded</span>}
                   </div>
                   {peerError && <p className="mt-2 text-sm text-red-400">{peerError}</p>}
-                  {peerWarning && (
+                  {peerWarning && !missing.length && (
                     <div className="mt-3 flex items-start gap-2 rounded-2xl border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-200">
                       <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M12 9v4m0 4h.01M10.3 3.86l-8.5 14.7A2 2 0 003.5 21h17a2 2 0 001.7-2.44l-8.5-14.7a2 2 0 00-3.4 0z" strokeLinecap="round" strokeLinejoin="round" />
@@ -574,12 +527,18 @@ export default function CompareMode({ dataset, columns }) {
 
           {!canCompare && (
             <p className="panel p-5 text-sm text-slate-400">
-              Choose the two parts to compare.
+              {missing.length
+                ? `${peerDataset.name} has no column called ${[...new Set(missing)].join(" or ")}, so these two files can't be compared this way.`
+                : "Choose the two parts to compare."}
             </p>
           )}
           {error && <p className="rounded-2xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-300">{error.message}</p>}
 
-          {canCompare && !error && (
+          {canCompare && !error && !ready && (
+            <div className="panel flex h-72 items-center justify-center"><Spinner label="Comparing…" /></div>
+          )}
+
+          {canCompare && !error && ready && (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard label={names[0]} value={fmt(comparison.baseTotal, agg === "count" ? 0 : 2)} />
@@ -592,7 +551,6 @@ export default function CompareMode({ dataset, columns }) {
                 <div className="panel p-5">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <h3 className="font-semibold text-slate-100">{seriesData ? "Over time" : "Change by group"}</h3>
-                    {isLoading && <Spinner label="Comparing…" />}
                   </div>
                   <div className="h-64 lg:h-[22rem]">
                     {seriesData ? <Line data={seriesData} options={axisOptions(theme, { legend: true, wholeNumbers: agg === "count" })} /> : deltaData ? <Bar data={deltaData} options={axisOptions(theme, { horizontal: true, wholeNumbers: agg === "count" })} /> : <p className="text-sm text-slate-500">Nothing to draw yet.</p>}
@@ -601,11 +559,11 @@ export default function CompareMode({ dataset, columns }) {
 
                 <div className="space-y-4">
                   <div className="panel p-5">
-                    <h3 className="font-semibold text-slate-100">What moved it</h3>
+                    <h3 className="font-semibold text-slate-100">{over ? "What moved it" : "Where they differ"}</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-300">{comparison.narrative}</p>
                   </div>
-                  <DriverList title="Went up" rows={comparison.positives} agg={agg} empty="Nothing went up." />
-                  <DriverList title="Went down" rows={comparison.negatives} agg={agg} empty="Nothing went down." />
+                  <DriverList title={over ? "Went up" : `Higher in ${names[1]}`} rows={comparison.positives} agg={agg} empty={over ? "Nothing went up." : "None"} />
+                  <DriverList title={over ? "Went down" : `Lower in ${names[1]}`} rows={comparison.negatives} agg={agg} empty={over ? "Nothing went down." : "None"} />
                 </div>
               </div>
 
