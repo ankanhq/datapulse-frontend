@@ -4,7 +4,7 @@
 
 import { Logo } from "./icons";
 
-const UPDATED = "December 23, 2026";
+const UPDATED = "December 24, 2026";
 const CONTACT = "rowmirasupport@gmail.com";
 
 function Shell({ title, children }) {
@@ -65,35 +65,64 @@ function PrivacyPolicy() {
       </p>
 
       <Section heading="What we collect">
-        <p>Two things, and nothing more:</p>
         <ul className="ml-5 list-disc space-y-1">
           <li>
-            <strong className="text-slate-200">Your account details</strong> — your email address and
-            name, provided by Google or GitHub when you sign in. We do not see or store your password;
-            sign-in is handled by those providers.
+            <strong className="text-slate-200">Your account details</strong>: your email address, plus your name and
+            profile details if you sign in with Google or GitHub. You can also sign in with a code sent to
+            your email. Rowmira has no passwords, so we never see or store one. If you explore as a guest,
+            we create an account with no email or name.
           </li>
           <li>
-            <strong className="text-slate-200">Your data</strong> — the spreadsheet files you upload,
-            paste, or connect (for example, a published Google Sheet CSV link), plus any reports you
-            choose to save.
+            <strong className="text-slate-200">Your files</strong>: the spreadsheets you upload, paste or link, while you
+            work on them.
+          </li>
+          <li>
+            <strong className="text-slate-200">Details about your files</strong>: the name, column names, row count and
+            date, the link if it is a linked sheet, and any reports you save.
+          </li>
+          <li>
+            <strong className="text-slate-200">Technical logs</strong>: the companies that host Rowmira may record your IP
+            address and browser type to keep the service running and safe.
           </li>
         </ul>
       </Section>
 
       <Section heading="How we use it">
         <p>
-          Your information is used only to provide the analytics you ask for — parsing your file,
-          computing summaries, charts and insights, and showing them back to you. We do not use it for
-          advertising or profiling, and we do not sell it or share it with third parties.
+          Only to run Rowmira: to sign you in, read your file, show you findings, charts and reports, send the
+          Monday email if you ask for it, and stop misuse. We don't sell your information, show ads or build
+          advertising profiles, and we don't use your files to train AI.
         </p>
+      </Section>
+
+      <Section heading="Companies that help run Rowmira">
+        <p>These services handle information for us, only so that Rowmira works:</p>
+        <ul className="ml-5 list-disc space-y-1">
+          <li>Supabase: sign-in, and the database of accounts and file details.</li>
+          <li>Render: the server that reads your files.</li>
+          <li>Vercel: the website.</li>
+          <li>Google and GitHub: sign-in, if you choose them.</li>
+          <li>GitHub and Gmail: the Monday email, if you turn it on.</li>
+        </ul>
+        <p>They may handle information in countries other than yours.</p>
       </Section>
 
       <Section heading="Where it's stored">
         <p>
-          Account details and saved dataset/report metadata are stored in an encrypted PostgreSQL
-          database hosted in the European Union via Supabase. Uploaded file contents are processed in
-          memory to answer your requests and are evicted automatically when idle — they are not kept on
-          disk permanently, except for what you choose to share with a link, described next.
+          Account and file details are kept in a PostgreSQL database hosted in the European Union by Supabase.
+          The rows in your files are held in the server's memory while you work and dropped after about 30
+          minutes without use, or sooner if the server restarts or gets busy. An upload is written to a
+          temporary file while it is read, then deleted. A linked sheet is read again from its link when you
+          come back to it. The only rows we keep longer are those in a report you save or a link you share.
+        </p>
+      </Section>
+
+      <Section heading="How we protect it">
+        <p>
+          Connections are encrypted. Every request is checked against your sign-in, so you can open only your
+          own files. No online service can promise perfect security, so please don't upload information you
+          couldn't afford to have exposed. If a breach affects your information, we will tell you as the law
+          requires.
         </p>
       </Section>
 
@@ -116,43 +145,51 @@ function PrivacyPolicy() {
         </p>
       </Section>
 
-      <Section heading="Private per account">
+      <Section heading="Private to your account">
         <p>
-          Your data is private to your account unless you turn on a share link. Every dataset and report is tied to your user
-          id, and the app enforces that you can only ever access your own data or what someone has shared. Your data is never sold
-          or rented to anyone.
+          Other users can't open your files, unless you turn on a share link. A linked Google Sheet is
+          different: Google lets anyone with that sheet's link read it, whether or not you use Rowmira.
         </p>
       </Section>
 
       <Section heading="What the owner of Rowmira can see">
         <p>
           To run the service and stop misuse, the owner can see a list of accounts: email address, how you sign
-          in, when you joined and last signed in, and how many files, share links and Monday emails you have. That
+          in, when you joined and last signed in, when you last opened a new file, and how many files, share links and Monday emails you have. That
           list doesn't show file names, links or rows. The owner can block an account.
         </p>
       </Section>
 
-      <Section heading="Retention & deleting your data">
+      <Section heading="How long we keep it, and deleting it">
         <p>
-          You can delete your account and all associated data at any time from the account menu in the
-          app (“Delete my account and data”). This permanently removes your datasets, saved reports,
-          and account record. Idle in-memory datasets are also cleared automatically over time.
+          We keep account and file details until you delete your account. To do that, open the account menu and
+          choose “Delete my account and data”. This removes your file details, reports, share links, Monday
+          emails and account. It can't be undone. If you used Rowmira as a guest and can't get back in, we may
+          have no way to tell which guest account was yours.
         </p>
       </Section>
 
-      <Section heading="Your rights (GDPR)">
+      <Section heading="Your rights">
         <p>
-          If you are in the EU/EEA, you have the right to access, correct, and delete your personal
-          data, and to request a copy of it. You can exercise deletion yourself in the app at any time.
-          For any other request — access, correction, or questions — contact <MailLink />.
+          Wherever you live, you can ask to see, correct, copy or delete your personal information, take back a
+          permission you gave, or make a complaint. Email <MailLink />. Laws such as the GDPR in Europe and data
+          protection law in India may also let you complain to your local authority.
         </p>
       </Section>
 
-      <Section heading="Cookies">
+      <Section heading="Children">
+        <p>Rowmira is not meant for anyone under 18. If a child has made an account, email us and we will delete it.</p>
+      </Section>
+
+      <Section heading="Cookies and browser storage">
         <p>
-          Rowmira uses cookies and similar browser storage only to keep you signed in (your login
-          session). There are no advertising or third-party tracking cookies.
+          Rowmira stores a few things in your browser: your sign-in, your light or dark choice, and a note that
+          helps the page reload after an update. It uses no advertising or tracking cookies.
         </p>
+      </Section>
+
+      <Section heading="Changes to this policy">
+        <p>When this policy changes, we update this page and the date at the top.</p>
       </Section>
 
       <Section heading="Contact">
@@ -172,34 +209,45 @@ function TermsOfService() {
         and in plain English.
       </p>
 
-      <Section heading="The service is free and provided “as is”">
+      <Section heading="The service">
         <p>
-          Rowmira is provided free of charge and “as is”, without warranties of any kind, express or
-          implied. There is no guarantee that results will be accurate, complete, or fit for any
-          particular purpose.
+          Rowmira is free and provided “as is”, without warranties of any kind, express or implied. Findings are
+          worked out by software and can be wrong or incomplete. Check the rows behind a finding before you act
+          on it. Rowmira does not give financial, legal, tax or medical advice.
+        </p>
+      </Section>
+
+      <Section heading="Your account">
+        <p>
+          You must be 18 or older. Keep your email and sign-in safe, because anyone who can use them can open
+          your account. Tell us if you think someone else has.
         </p>
       </Section>
 
       <Section heading="Acceptable use">
-        <p>
-          You must use Rowmira lawfully and only with data that you own or otherwise have the right to
-          use and analyse. Do not upload data you are not permitted to process, and do not use the
-          service to break any applicable law.
-        </p>
+        <p>Use Rowmira lawfully, and only with data you own or have the right to use. Don't:</p>
+        <ul className="ml-5 list-disc space-y-1">
+          <li>upload other people's personal information without the right to</li>
+          <li>upload passwords, card numbers, health records or similar sensitive information</li>
+          <li>try to open someone else's files or account, or get around the limits</li>
+          <li>overload the service, or use it to spread harmful files or links</li>
+        </ul>
+        <p>We may limit or block an account that breaks these terms or puts the service or other people at risk.</p>
       </Section>
 
-      <Section heading="Your data is your responsibility">
+      <Section heading="Your files">
         <p>
-          You are responsible for the data you upload, paste, or connect, and for keeping your own
-          copies. Rowmira processes data in memory and does not guarantee long-term storage or
-          backups of uploaded file contents.
+          Your files stay yours. You allow Rowmira to process them only to provide the service. Keep your own
+          copies, because Rowmira is not a backup and does not keep uploaded rows. If you turn on a share link,
+          you decide who gets it and are responsible for what it shows.
         </p>
       </Section>
 
       <Section heading="Changes and availability">
         <p>
           The service may change, add or remove features, or experience downtime at any time without
-          notice. It may be modified or discontinued.
+          notice. We may also update these terms. The date at the top shows the latest version, and using
+          Rowmira after a change means you accept it. You can stop and delete your account at any time.
         </p>
       </Section>
 
@@ -207,7 +255,7 @@ function TermsOfService() {
         <p>
           Rowmira and its author are not liable for any decisions you make based on the analysis, or
           for any loss or damage arising from your use of the service, to the maximum extent permitted
-          by law.
+          by law. Nothing here takes away rights the law gives you.
         </p>
       </Section>
 
@@ -217,9 +265,6 @@ function TermsOfService() {
         </p>
       </Section>
 
-      <p className="text-slate-400">
-        This is a personal project; these terms are provided as-is.
-      </p>
     </Shell>
   );
 }
