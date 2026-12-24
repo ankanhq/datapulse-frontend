@@ -171,6 +171,17 @@ export const fetchChart = (id, params) =>
 export const fetchComparison = (id, params) =>
   requestJson(`${API_BASE}/datasets/${id}/compare${toQuery(params)}`);
 
+/** Ask in plain words. Returns { ok, answer, reading, kind, items, row_ids, … }. */
+export const askQuestion = (id, question) =>
+  requestJson(`${API_BASE}/datasets/${id}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+
+/** Questions worth asking of this file: { questions: [{ question, use, answer }] }. */
+export const fetchQuestions = (id) => requestJson(`${API_BASE}/datasets/${id}/questions`);
+
 /** Evidence Mode: the full evidence-backed insight report. params: {mode, filters}. */
 export const fetchInsights = (id, params) =>
   requestJson(`${API_BASE}/datasets/${id}/insights${toQuery(params)}`);
