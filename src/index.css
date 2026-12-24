@@ -212,7 +212,7 @@
   .story { container: story / size; }
   .story-stage { @apply flex min-h-0 flex-1 flex-col; touch-action: pan-y; }
   .story-swarm { @apply flex min-h-0 flex-1 items-center justify-center pb-6; }
-  .story-swarm svg { width: min(84cqw, 47cqh); height: min(84cqw, 47cqh); overflow: visible; }
+  .story-swarm svg { width: min(82cqw, 47cqh, 100cqh - 25rem); height: min(82cqw, 47cqh, 100cqh - 25rem); overflow: visible; }
   .story-text { @apply shrink-0; min-height: min(15.5rem, 36cqh); }
   .story-number { font-size: min(18cqw, 15cqh, 7.5rem); }
   .story-title { font-size: min(14cqw, 13cqh, 6rem); }

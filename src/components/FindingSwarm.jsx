@@ -24,9 +24,9 @@ const LAYOUTS = {
     const before = Math.round((N * from) / (from + to || 1));
     return (i) => {
       const early = i < before;
-      const [x, y] = sunflower(early ? i : i - before, 5.2);
-      const [cx, cy] = early ? [-34, -36] : [16, 18];
-      return [cx + x, cy + y, 0.95, early ? QUIET : LIT];
+      const [x, y] = sunflower(early ? i : i - before, 4.5);
+      const [cx, cy] = early ? [-32, -32] : [18, 17];
+      return [cx + x, cy + y, 0.82, early ? QUIET : LIT];
     };
   },
   // A sketch, so not to scale.
