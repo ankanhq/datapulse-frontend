@@ -5,6 +5,8 @@ import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
 import { tilt } from "../lib/tilt";
 import { readPaste, sheetLinkIn } from "../lib/pasted";
+import { canConvert } from "../lib/xlsxToCsv";
+import BigExcel from "./BigExcel";
 import PasteRows from "./PasteRows";
 import SheetDrop from "./SheetDrop";
 import SheetLink from "./SheetLink";
@@ -12,6 +14,8 @@ import Spinner from "./Spinner";
 import useColdStart from "../useColdStart";
 
 // Label shown on any in-flight action once the request looks like a cold start.
+// From about here an Excel file takes the server minutes, so a CSV is offered first.
+const BIG_EXCEL = 1.5 * 1024 * 1024;
 const WAKING_LABEL = "Waking the server. This can take up to a minute…";
 
 // Client-side guard mirroring the backend's limit, so oversized input fails
@@ -108,6 +112,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   const [error, setError] = useState("");
   const [retryAction, setRetryAction] = useState(null);
   const [big, setBig] = useState(false);
+  const [bigExcel, setBigExcel] = useState(null); // waiting for a choice: CSV, or as it is
   const waking = useColdStart();
   const reading = big
     ? "Reading a big file. This can take a few minutes, so keep this page open."
@@ -125,7 +130,7 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
     }
   }
 
-  async function handleFile(file) {
+  async function handleFile(file, asItIs = false) {
     setError("");
     setRetryAction(null);
     if (!file) return;
@@ -139,11 +144,17 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       );
       return;
     }
+    if (!asItIs && /\.xlsx$/i.test(file.name) && file.size > BIG_EXCEL && canConvert()) {
+      setMode("file");
+      setBigExcel(file);
+      return;
+    }
+    setBigExcel(null);
     onPrepareDashboard?.();
     setBig(isBigFile(file.size));
     setBusy("upload");
     try {
-      const ds = await onLoad(() => uploadDataset(file), () => handleFile(file));
+      const ds = await onLoad(() => uploadDataset(file), () => handleFile(file, asItIs));
       if (ds) onLoaded(ds);
     } finally {
       setBusy(null);
@@ -271,7 +282,9 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
         {tab("url", "Google Sheet")}
       </div>
 
-      {mode === "file" ? (
+      {mode === "file" && bigExcel ? (
+        <BigExcel key={bigExcel.name + bigExcel.size} file={bigExcel} maxMb={MAX_MB} onOpen={(f) => handleFile(f, true)} onCancel={() => setBigExcel(null)} />
+      ) : mode === "file" ? (
         /* Drop zone */
         <div
           onClick={() => !busy && inputRef.current?.click()}
