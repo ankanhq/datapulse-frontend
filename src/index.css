@@ -284,7 +284,9 @@
   .alive .character { animation: breathe 3.4s ease-in-out infinite; }
   .pick .character { transition: transform 0.35s cubic-bezier(0.34, 1.6, 0.5, 1); }
   .pick { transition: transform 0.35s cubic-bezier(0.34, 1.7, 0.5, 1); }
-  .pick:hover .character { transform: scale(1.12); }
+  .pick .scene { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .pick:hover .character,
+  .pick:hover .scene { transform: scale(1.12); }
   .pick:active { transform: scale(0.92); }
 }
 @keyframes breathe { 50% { transform: scale(1.05, 1.035) rotate(1.2deg); } }
