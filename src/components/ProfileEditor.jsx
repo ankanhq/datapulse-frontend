@@ -111,7 +111,7 @@ export default function ProfileEditor({ user, name, picture, onClose }) {
             <fieldset key={title} className="mt-5">
               <legend className="text-sm font-medium text-slate-200">{title}</legend>
               <div className="mt-2 grid grid-cols-4 gap-3 sm:grid-cols-8 sm:gap-2.5">
-                {Object.entries(items).map(([id, { name: label }]) => (
+                {Object.entries(items).map(([id, [label]]) => (
                   <button
                     key={id}
                     type="button"

@@ -276,16 +276,19 @@
 
 /* The four views: one glass pill, at the thumb on a phone and in the top bar on a
    computer. More solid than other glass, because a page scrolls under it. */
-/* A profile picture that is being looked at blinks, and hops when it is picked. */
+/* Characters stand on the bottom edge of their tile and cast a soft shadow. The one
+   being looked at breathes; the others grow a little under the mouse. */
+.character { transform-origin: 50% 100%; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.22)); }
 @media (prefers-reduced-motion: no-preference) {
-  .alive .eyes { transform-box: fill-box; transform-origin: center; animation: blink 3.6s infinite; }
-  .alive > * { animation: hop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1); }
+  .alive > * { animation: hop 0.55s cubic-bezier(0.34, 1.7, 0.5, 1); }
+  .alive .character { animation: breathe 3.4s ease-in-out infinite; }
+  .pick .character { transition: transform 0.35s cubic-bezier(0.34, 1.6, 0.5, 1); }
   .pick { transition: transform 0.35s cubic-bezier(0.34, 1.7, 0.5, 1); }
-  .pick:hover { transform: translateY(-3px) scale(1.06); }
-  .pick:active { transform: scale(0.94); }
+  .pick:hover .character { transform: scale(1.12); }
+  .pick:active { transform: scale(0.92); }
 }
-@keyframes blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(0.08); } }
-@keyframes hop { 0% { transform: scale(0.8) rotate(-6deg); } }
+@keyframes breathe { 50% { transform: scale(1.05, 1.035) rotate(1.2deg); } }
+@keyframes hop { 0% { transform: scale(0.75) rotate(-8deg); } }
 
 /* What you can do with the open file. On a phone, four glass keys in one row. */
 @media (max-width: 639px) {
