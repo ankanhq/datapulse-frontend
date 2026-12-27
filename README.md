@@ -1,122 +1,129 @@
 <img src="logo.png" width="72" alt="Rowmira logo">
 
-# Rowmira — Frontend
+# Rowmira
 
-Upload or paste a spreadsheet and get instant analytics in the browser.
-**Why the new name?** This app was called DataPulse. Many other data companies already use that name,
-so it now has its own: *row* + *mira* (Spanish for "look"), or "look at the row". That is what the app
-does: every finding points at the rows that prove it. The logo is spreadsheet rows that spell an R,
-with one row lifting out as a bubble. The repo keeps the old name for now.
+**See what your spreadsheet is hiding.** Open a sheet and Rowmira shows what stands out, with the exact
+rows that prove it. Free, and you can use it without an account.
 
-**Live:** https://rowmira.vercel.app
+**Open it:** https://rowmira.vercel.app
 
-![Rowmira](screenshot.png)
+![Rowmira's front page: a sheet under water with one row lit up in yellow](docs/front.jpg)
 
-This is the React app. The [backend](https://github.com/ankanhq/datapulse) is a
-separate FastAPI + DuckDB service.
-
-## What's new
-- **Evidence Mode** — turn any spreadsheet into a plain-English story with the proof attached.
-- **Compare Mode** — compare two slices of your data and see exactly what changed and why.
+This repo is the app people see (React). The [backend](https://github.com/ankanhq/datapulse) is a separate
+FastAPI and DuckDB service that reads the files and does the maths.
 
 ## What it does
 
-Open a CSV or Excel file, paste rows, or link a published Google Sheet. Four views
-then work on the same data:
+Open an Excel or CSV file, paste rows, or link a Google Sheet. The first page shows the three things most
+worth knowing.
 
-- **Overview**: a chart, the findings that stand out, and a profile of every column.
-- **Evidence**: each finding with the numbers and the exact rows behind it.
-- **Compare**: two periods, two groups or two files side by side.
-- **Data**: a sortable, filterable table with CSV export.
+![Overview: three findings from a café's sales sheet](docs/overview.jpg)
 
-You can look around as a guest, or sign in to keep your list of files and saved
-reports. Rows are held in the backend's memory while you work and then dropped (25 MB
-per file). The account keeps file names, column names, row counts and saved reports.
-The app opens dark; a light theme is one click away.
+### Ask in plain words
 
-### Evidence Mode
-Turns your spreadsheet into a set of plain-English insights — with the proof
-attached. Every card is computed straight from your rows (real statistics, no
-LLM): an executive summary, the most notable findings ranked, category
-concentration, outliers, missing-data checks, correlations, and what changed most
-over time. Each insight carries a confidence score and a trust score, and a
-**Show evidence** button opens the exact rows and the calculation behind the
-claim. Use **Explain for** (Student / Analyst / Founder / Manager / Researcher) to
-reword the story, and **Save report** to keep a
-read-only copy. A saved report opens only for the account that made it.
+Type a question such as "Which item sold the most in November?" You get the answer, a chart (bars or
+round), how the question was read, and the rows it used. The same file and the same question always give
+the same answer. If a word isn't in your file, Rowmira says so instead of guessing.
 
-![Evidence Mode](evidence.png)
+![Ask: which item sold the most in November](docs/ask.jpg)
 
-### Compare Mode
-Compare two slices of your data — two date ranges, two filter sets, or a second
-uploaded file — and get the delta, % change, top movers, and a plain-English
-reason the metric moved.
+### Evidence: every finding shows its rows
 
-## Tech stack
+Busiest days, odd values, columns that move together, changes over time. **See the proof** opens the rows
+and the numbers behind each one. Show it in plain words or with statistics.
 
-- **React + Vite** — app and build tooling
-- **Tailwind CSS** — styling
-- **Chart.js** (via react-chartjs-2) — charts
-- **TanStack Query** — data fetching and caching
+![Evidence: eight odd values and the rows that prove them](docs/evidence.jpg)
 
-## Setup
+### Compare
+
+Put two periods, two groups or two files side by side and see where the difference comes from.
+
+![Compare: two shops side by side](docs/compare.jpg)
+
+### Fix it
+
+Rowmira points out repeated rows, one name spelled two ways, blanks and numbers that look wrong. You
+decide on each one and download a clean copy. Your original file never changes.
+
+![Fix it: choosing what to clean up](docs/fix.jpg)
+
+### Keep it and pass it on
+
+- **Download PDF**: a report of the findings.
+- **Share**: a read-only link you can turn off at any time. Rows are shown only if you choose to.
+- **Monday email**: for a linked Google Sheet with dates, what changed last week.
+- **Data**: the whole table, with sorting, filters and CSV export.
+
+### On a phone, dark or light
+
+![Rowmira on a phone, in dark and light](docs/phones.jpg)
+
+![The same page in light](docs/light.jpg)
+
+The pictures show the real app with a made-up café sheet.
+
+## Your data
+
+- Findings and answers are worked out with ordinary maths and rules. No AI service sees your file.
+- An uploaded file's rows stay in the server's memory while you work, then they are dropped. The account
+  keeps file names, column names, row counts, saved reports, and what you chose to share.
+- Look around as a guest, or sign in with Google, GitHub or an email code to keep your list of files.
+  There is no password.
+- You can remove one file from your list, or delete the whole account in Settings.
+- The limit is 25 MB per file.
+
+## Run it yourself
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+cp .env.example .env    # then fill in the values below
+npm run dev             # http://localhost:5173
 ```
 
-The app reads the backend URL from `VITE_API_BASE`, defaulting to
-`http://localhost:8000`. Point it elsewhere with an env var:
+You also need the [backend](https://github.com/ankanhq/datapulse) running.
+
+| Variable | What it is |
+|----------|------------|
+| `VITE_API_BASE` | Address of the backend, no slash at the end. Default `http://localhost:8000` |
+| `VITE_SUPABASE_URL` | Your Supabase project's address |
+| `VITE_SUPABASE_ANON_KEY` | Its public anon key, which is safe in a browser. Never put the service-role key here |
+
+Sign-in runs on [Supabase](https://supabase.com). Turn on anonymous sign-ins there for guests, and Google,
+GitHub or email for accounts. These values go into the app when it is built, so build again after a change.
 
 ```bash
-VITE_API_BASE=http://localhost:9000 npm run dev
+npm test          # the tests
+npm run build     # makes dist/
+npm run preview   # serves dist/ on your computer
 ```
 
-For production builds (e.g. on Vercel), set `VITE_API_BASE` to the deployed
-backend URL — it's baked into the bundle at build time. See `.env.example`.
+## Built with
 
-```bash
-npm run build    # outputs to dist/
-npm run preview  # serve the production build locally
-```
+React, Vite, Tailwind CSS, Chart.js, TanStack Query, jsPDF and Supabase Auth.
 
-### Accounts (Supabase)
+## Where things are
 
-The whole app is gated behind sign-in. Set these build-time env vars (Supabase
-project → Settings → API); the anon key is public and safe in the browser, so no
-secrets are committed:
+| File | What it does |
+|------|--------------|
+| `src/App.jsx` | Chooses between opening a file and the four pages |
+| `src/api.js` | Every call to the backend |
+| `src/components/Login.jsx`, `WaterFront.jsx` | The front page and sign-in |
+| `src/components/UploadLanding.jsx` | Open a file, and the recent files list |
+| `src/components/Overview.jsx`, `Ask.jsx` | First findings, and questions in plain words |
+| `src/components/EvidenceMode.jsx` | Findings and the rows behind them |
+| `src/components/CompareMode.jsx` | Periods, groups and files side by side |
+| `src/components/FixIt.jsx` | Cleaning up a copy |
+| `src/components/DataTable.jsx` | The table, filters and export |
+| `src/lib/` | Small helpers for reports, charts and reading Excel in the browser |
+| `test/`, `src/lib/*.test.js` | Tests |
 
-```bash
-VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key
-```
+Putting it online is covered in the backend's
+[DEPLOY.md](https://github.com/ankanhq/datapulse/blob/main/DEPLOY.md).
 
-Signed-out visitors see only a login screen that uses **email OTP** (enter email
-→ receive a 6-digit code → verify). Once signed in, the existing app renders and
-the header shows the account email with a **Sign out** button. Every backend
-request carries the Supabase access token as `Authorization: Bearer <token>`, so
-each user only ever sees their own datasets and reports.
+## The name
 
-## Project structure
-
-| File | Purpose |
-|------|---------|
-| `src/api.js` | Backend client: load, query, chart, compare, insights, export |
-| `src/App.jsx` | Open-a-file page, or the four views for the open dataset |
-| `src/theme.js`, `src/index.css` | Light/dark theme tokens and chart colours |
-| `src/components/BubbleStory.jsx` | The sign-in page: sample rows as bubbles that sort into findings |
-| `src/components/Overview.jsx` | Standout findings, chart, column profiles |
-| `src/components/EvidenceMode.jsx` | Finding cards and the evidence drawer |
-| `src/components/CompareMode.jsx` | Period, group and file comparison |
-| `src/components/DataTable.jsx` | Table, filters, CSV export |
-| `public/theme.js` | Sets the theme before first paint |
-
-## Deployment
-
-The backend repo's [DEPLOY.md](https://github.com/ankanhq/datapulse/blob/main/DEPLOY.md)
-covers deploying this frontend to Vercel alongside the backend on Render.
-
+*Row* plus *mira*, Spanish for "look": look at the row. It used to be called DataPulse, and the repos keep
+that name.
 
 ## License
 
