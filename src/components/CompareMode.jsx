@@ -566,7 +566,8 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
             </div>
 
 
-          {!canCompare && (
+          {!canCompare && summaryQuery.isLoading && <div className="panel flex h-72 items-center justify-center"><Spinner label="Comparing…" /></div>}
+          {!canCompare && !summaryQuery.isLoading && (
             <p className="panel p-5 text-sm text-slate-400">
               {missing.length
                 ? `${peerDataset.name} has no column called ${[...new Set(missing)].join(" or ")}, so these two files can't be compared this way.`
