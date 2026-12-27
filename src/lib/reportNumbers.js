@@ -87,11 +87,17 @@ export function lastWeek(days) {
   return was > 0 ? { now, was, pct: Math.round(((now - was) / was) * 100) } : null;
 }
 
-/** The weekday with the highest average, over days that have rows. */
+const middle = (list) => {
+  const s = [...list].sort((a, b) => a - b);
+  return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
+};
+
+/** The weekday whose usual day is highest: the middle one of all the Mondays, and so on, so one
+ *  huge sale can't win its day. Ask works it out the same way. */
 export function bestWeekday(days) {
   const by = DAYS.map(() => []);
   for (const d of days) if (d.open) by[new Date(d.t).getUTCDay()].push(d.value);
-  const known = by.map((v, i) => ({ name: DAYS[i], n: v.length, avg: v.reduce((a, b) => a + b, 0) / v.length })).filter((d) => d.n >= 2);
+  const known = by.map((v, i) => ({ name: DAYS[i], n: v.length, avg: middle(v) })).filter((d) => d.n >= 2);
   if (days.length < 14 || known.length < 3) return null;
   known.sort((a, b) => b.avg - a.avg);
   return known[0].avg > known[1].avg ? known[0] : null;

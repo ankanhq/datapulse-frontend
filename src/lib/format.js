@@ -6,6 +6,9 @@ export function prettyName(name) {
   return s ? s[0].toUpperCase() + s.slice(1) : "";
 }
 
+/** The same, for the middle of a sentence: "units sold", with the file's own capitals. */
+export const plainName = (name) => String(name || "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+
 export function fmtNumber(v, digits = 2) {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return "–";
   return Number(v).toLocaleString(undefined, { maximumFractionDigits: digits });

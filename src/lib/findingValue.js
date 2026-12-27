@@ -9,10 +9,9 @@ export function findingValue(metrics = {}) {
   }
   const top = Array.isArray(m.top_movers) ? m.top_movers[0] : null;
   if (top && Number.isFinite(top.first_half) && Number.isFinite(top.second_half)) {
-    const change = top.first_half > 0 ? ((top.second_half - top.first_half) / top.first_half) * 100 : null;
-    return {
-      value: change === null ? fmtNumber(top.second_half) : `${change > 0 ? "+" : change < 0 ? "−" : ""}${fmtNumber(Math.abs(change), 0)}%`,
-    };
+    // Rows, not percent: the group that added the most rows is often not the one that grew fastest.
+    const change = top.second_half - top.first_half;
+    return { value: `${change > 0 ? "+" : change < 0 ? "−" : ""}${fmtNumber(Math.abs(change))} rows` };
   }
   if (Number.isFinite(m.outlier_count) && Number.isFinite(m.max_outlier)) {
     const one = m.outlier_count === 1;

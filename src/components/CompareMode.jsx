@@ -14,7 +14,7 @@ import {
   Filler,
 } from "chart.js";
 import { fetchComparison, fetchSummary, uploadDataset } from "../api";
-import { dateAxisLabels, fmtDate } from "../lib/format";
+import { dateAxisLabels, fmtDate, plainName, prettyName } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Spinner from "./Spinner";
 import { buildComparison, fmt, fmtSigned, pct } from "../lib/comparison";
@@ -34,15 +34,6 @@ const inputClass = "field w-full";
 const btnClass = "btn";
 
 const AGG_LABEL = { count: "Count", sum: "Total", avg: "Average" };
-
-function prettyName(name) {
-  return String(name || "")
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (m) => m.toUpperCase());
-}
-
 
 function dateOnly(value) {
   if (!value) return "";
@@ -183,14 +174,13 @@ function StatCard({ label, value, tone = "default" }) {
 }
 
 /** A total for a card. Cents mean nothing next to hundreds of thousands. */
-const big = (v, agg) => fmt(v, agg === "count" || Math.abs(v) >= 100_000 ? 0 : 2);
+const big = (v, agg) => fmt(v, agg === "count" ? 0 : 2);
 
 /** Whether a column puts rows into groups, rather than naming each one. */
 const makesGroups = (c, summary) => c.distinct > 1 && c.distinct * 2 <= summary.total_rows;
 
 export default function CompareMode({ dataset, columns, start = null, onBack }) {
   const dateColumns = useMemo(() => columns.filter((c) => c.type === "date"), [columns]);
-  const numericColumns = useMemo(() => columns.filter((c) => c.type === "number"), [columns]);
   const textColumns = useMemo(() => columns.filter((c) => c.type === "text"), [columns]);
   const dimensionColumns = useMemo(
     () => (textColumns.length ? textColumns : columns.filter((c) => c.type !== "date" && c.name !== "id")),
@@ -205,17 +195,21 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   const colors = chartColors(theme);
   const [mode, setMode] = useState(dateColumns.length ? "time" : "filter");
   const [agg, setAgg] = useState("count");
-  const [metricColumn, setMetricColumn] = useState(numericColumns[0]?.name || "");
-  const [dateColumn, setDateColumn] = useState(dateColumns[0]?.name || "");
-  const [breakdown, setBreakdown] = useState(dimensionColumns[0]?.name || "");
-  const [compareColumn, setCompareColumn] = useState(segmentColumns[0]?.name || "");
-  // Two shops can't be broken down by shop: every other shop would be nothing.
-  const breakdowns = dimensionColumns.filter((c) => mode !== "filter" || dimensionColumns.length < 2 || c.name !== compareColumn);
+  const [pickedMetric, setMetricColumn] = useState("");
   const summaryQuery = useQuery({
     queryKey: ["summary", dataset.dataset_id],
     queryFn: () => fetchSummary(dataset.dataset_id),
   });
   const summary = summaryQuery.data;
+  // Order numbers can be added up, but the total means nothing.
+  const isNumber = (c) => c.type === "number" && !summary?.columns.some((x) => x.name === c.name && x.identifier);
+  const numericColumns = columns.filter(isNumber);
+  const metricColumn = numericColumns.some((c) => c.name === pickedMetric) ? pickedMetric : numericColumns[0]?.name || "";
+  const [dateColumn, setDateColumn] = useState(dateColumns[0]?.name || "");
+  const [breakdown, setBreakdown] = useState(dimensionColumns[0]?.name || "");
+  const [compareColumn, setCompareColumn] = useState(segmentColumns[0]?.name || "");
+  // Two shops can't be broken down by shop: every other shop would be nothing.
+  const breakdowns = dimensionColumns.filter((c) => mode !== "filter" || dimensionColumns.length < 2 || c.name !== compareColumn);
   const grouping = breakdowns.find((c) => summary?.columns.some((x) => x.name === c.name && makesGroups(x, summary)));
   const dimensionColumn = breakdowns.some((c) => c.name === breakdown) ? breakdown : (grouping ?? breakdowns[0])?.name || "";
   const [baselineValue, setBaselineValue] = useState("");
@@ -311,7 +305,7 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   const canCompare =
     !!dimensionColumn &&
     (agg === "count" || !!metricColumn) &&
-    (mode !== "time" || (!!dateColumn && effectiveRanges.baselineStart && effectiveRanges.currentStart)) &&
+    (mode !== "time" || (!!dateColumn && !!effectiveRanges.baselineStart && !!effectiveRanges.currentStart)) &&
     (mode !== "filter" || (!!compareColumn && !!effectiveBaselineValue && !!effectiveCurrentValue)) &&
     (mode !== "dataset" || (!!peerDataset && !missing.length));
 
@@ -335,7 +329,9 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
         ? [effectiveBaselineValue || "First group", effectiveCurrentValue || "Second group"]
         : [dataset.name, peerDataset?.name || "The other file"];
   const over = mode === "time";
-  const comparison = buildComparison(baselineQuery.data, currentQuery.data, agg, { over, names });
+  const comparison = buildComparison(baselineQuery.data, currentQuery.data, agg, {
+    over, names, measure: agg === "sum" ? plainName(metricColumn).replace(/^total\s+/i, "") : plainName(metricColumn),
+  });
   const seriesData = seriesChartData(baselineQuery.data, currentQuery.data, colors, names);
   const deltaData = useMemo(() => driverChartData(comparison.drivers, colors), [comparison.drivers, colors]);
 
@@ -369,7 +365,7 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
   const ready = !!baselineQuery.data && !!currentQuery.data;
   const error = baselineQuery.error || currentQuery.error;
   const deltaTone = comparison.delta > 0 ? "good" : comparison.delta < 0 ? "bad" : "default";
-  const metricTitle = agg === "count" ? "Number of rows" : `${AGG_LABEL[agg]} ${prettyName(metricColumn)}`;
+  const metricTitle = agg === "count" ? "Number of rows" : `${AGG_LABEL[agg]} ${agg === "sum" ? prettyName(metricColumn).replace(/^total\s+/i, "") : prettyName(metricColumn)}`;
 
   const contextLine =
     mode === "time"
@@ -468,19 +464,19 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
                   <Field label="Number column">
                     <select className={inputClass} value={metricColumn} onChange={(e) => setMetricColumn(e.target.value)}>
                       {numericColumns.map((c) => (
-                        <option key={c.name} value={c.name}>{c.name}</option>
+                        <option key={c.name} value={c.name}>{prettyName(c.name)}</option>
                       ))}
                     </select>
                   </Field>
                 )}
                 <Field label="Date column">
                   <select className={inputClass} value={dateColumn} onChange={(e) => setDateColumn(e.target.value)} disabled={!dateColumns.length}>
-                    {dateColumns.length ? dateColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>) : <option>No date column</option>}
+                    {dateColumns.length ? dateColumns.map((c) => <option key={c.name} value={c.name}>{prettyName(c.name)}</option>) : <option>No date column</option>}
                   </select>
                 </Field>
                 <Field label="Break down by">
                   <select className={inputClass} value={dimensionColumn} onChange={(e) => setBreakdown(e.target.value)} disabled={!dimensionColumns.length}>
-                    {breakdowns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                    {breakdowns.map((c) => <option key={c.name} value={c.name}>{prettyName(c.name)}</option>)}
                   </select>
                 </Field>
               </div>
@@ -497,7 +493,7 @@ export default function CompareMode({ dataset, columns, start = null, onBack }) 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Field label="Column">
                       <select className={inputClass} value={compareColumn} onChange={(e) => pickCompareColumn(e.target.value)}>
-                        {segmentColumns.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                        {segmentColumns.map((c) => <option key={c.name} value={c.name}>{prettyName(c.name)}</option>)}
                       </select>
                     </Field>
                     <Field label="First group">

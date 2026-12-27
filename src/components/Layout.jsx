@@ -10,7 +10,7 @@ export default function Layout({ children, user = null, onSignOut = null }) {
     <div className="relative isolate flex min-h-screen flex-col">
       <PoolLight />
       <ColdStartBanner />
-      <header className="sticky top-0 z-30 bg-slate-950/40 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 bg-slate-950/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-2 px-4 sm:px-6">
           <a href="/" aria-label="Rowmira home" className="rounded-md">
             <Logo />

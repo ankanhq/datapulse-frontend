@@ -192,7 +192,8 @@ export default function FixIt({ dataset, asked = 0 }) {
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        {/* flex-auto, not flex-1: with flex-1 Safari makes this list 0 high in a dialog that fits its content. */}
+        <ul className="min-h-0 flex-auto overflow-y-auto">
           {problems.map((p) => (
             <Problem
               key={p.id}

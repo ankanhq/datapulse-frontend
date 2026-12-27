@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { useQueryClient } from "@tanstack/react-query";
 import Layout from "./components/Layout";
 import UploadLanding from "./components/UploadLanding";
@@ -227,7 +228,7 @@ export default function App({ user = null, onSignOut = null }) {
 
   const id = dataset.dataset_id;
   const pane = (name, node) =>
-    visited.has(name) ? <div key={`${name}-${id}`} hidden={view !== name} className="animate-view-in">{node}</div> : null;
+    visited.has(name) ? <div key={`${name}-${id}`} hidden={view !== name} className="animate-view-in"><ErrorBoundary>{node}</ErrorBoundary></div> : null;
 
   return (
     <Layout user={user} onSignOut={onSignOut}>

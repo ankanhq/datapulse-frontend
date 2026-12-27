@@ -290,7 +290,7 @@ export async function downloadReport({ datasetName, summary, insights, getChart,
       value: week.pct === 0 ? "No change" : `${week.pct > 0 ? "Up" : "Down"} ${fmtNumber(Math.abs(week.pct))}%`,
       note: `${whole(week.now)}, was ${whole(week.was)}`,
     },
-    best && { title: "Best day of the week", value: best.name, note: `about ${whole(best.avg)} a day` },
+    best && { title: "Best day of the week", value: best.name, note: `${whole(best.avg)} on a usual one` },
     lead && {
       title: `Biggest ${prettyName(lead.name).toLowerCase()}`,
       value: lead.rows[0].name,
@@ -411,6 +411,8 @@ export async function downloadReport({ datasetName, summary, insights, getChart,
       const involved = new Set(f.columns.length < cols.length ? f.columns : []);
       const cw = W / cols.length;
       cols.forEach((c, i) => involved.has(c) && box(M + i * cw, y, cw, tableH, MARKER_TINT));
+      // 604.9 under 1,040.01 looks like a slip: a column with decimals shows two for every number.
+      const places = Object.fromEntries(cols.map((c) => [c, rows.some((r) => Number(r[c]) % 1) ? 2 : 0]));
       const cell = (value, i, base, opts) => {
         const right = types[cols[i]] === "number";
         text(clip(value, cw - 12, 9, opts.weight), right ? M + (i + 1) * cw - 6 : M + i * cw + 6, base, { size: 9, align: right ? "right" : "left", ...opts });
@@ -423,7 +425,7 @@ export async function downloadReport({ datasetName, summary, insights, getChart,
           const v = row[c];
           const shown =
             v === null || v === undefined || v === "" ? "blank"
-              : types[c] === "number" ? fmtNumber(v)
+              : types[c] === "number" ? Number(v).toLocaleString(undefined, { minimumFractionDigits: places[c], maximumFractionDigits: 2 })
                 : types[c] === "date" ? fmtDate(v) : v;
           cell(shown, i, top + 12.5, { color: shown === "blank" ? FAINT : INK });
         });

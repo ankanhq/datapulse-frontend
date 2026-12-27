@@ -43,7 +43,7 @@ function MetricValue({ value }) {
   return <span className="text-slate-100">{fmt(value)}</span>;
 }
 
-function InsightCard({ insight, onShowEvidence }) {
+function InsightCard({ insight, order, onShowEvidence }) {
   const metrics = insight.supporting_metrics || {};
   const limitation = insight.is_limitation;
   const { main, aside } = limitation ? { main: insight.explanation } : splitTakeaway(insight.explanation);
@@ -51,7 +51,7 @@ function InsightCard({ insight, onShowEvidence }) {
   // The trailing "(slope … R²…)" clause stays behind "Show the math".
   const [showMath, setShowMath] = useState(false);
   return (
-    <article id={`insight-${insight.id}`} className="panel mb-4 flex scroll-mt-32 break-inside-avoid flex-col p-5 sm:p-6">
+    <article id={`insight-${insight.id}`} style={{ order }} className="panel mb-4 flex scroll-mt-32 flex-col p-5 sm:p-6">
       <h4 className="font-display text-xl font-semibold leading-snug tracking-tight text-slate-50">{cleanTitle(insight.title)}</h4>
       <p className="mt-1.5 max-w-prose text-[15px] leading-relaxed text-slate-200">{main}</p>
       {aside && (
@@ -435,9 +435,14 @@ export default function EvidenceMode({ dataset, filters = [], filtersParam, focu
             items.length > 0 && (
               <section key={title}>
                 <h3 className="font-display text-xl font-semibold tracking-tight text-slate-50">{title}</h3>
-                <div className="-mb-4 mt-3 gap-4 lg:columns-2">
-                  {items.map((insight) => (
-                    <InsightCard key={insight.id} insight={insight} onShowEvidence={setDrawerInsight} />
+                {/* Two stacks, filled in turn, so a short card leaves no hole. One list, in order, on a phone. */}
+                <div className="-mb-4 mt-3 flex flex-col lg:flex-row lg:items-start lg:gap-4">
+                  {[0, 1].map((side) => (
+                    <div key={side} className="contents lg:block lg:min-w-0 lg:flex-1">
+                      {items.map((insight, i) => i % 2 === side && (
+                        <InsightCard key={insight.id} insight={insight} order={i} onShowEvidence={setDrawerInsight} />
+                      ))}
+                    </div>
                   ))}
                 </div>
               </section>

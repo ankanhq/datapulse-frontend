@@ -21,10 +21,13 @@ function apply() {
   const dark = choice === "system" ? device.matches : choice === "dark";
   const show = () => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#04141C" : "#E9F3F8";
     listeners.forEach((fn) => fn());
   };
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (document.startViewTransition && !still) document.startViewTransition(show); // a soft fade
+  // A soft fade. Not in Safari: its engine crashed when this ran with Settings open over
+  // the water. `chrome` is on the window only in Chrome and browsers built on it.
+  if (window.chrome && document.startViewTransition && !still) document.startViewTransition(show);
   else show();
 }
 // With "system" chosen, follow the device when it changes, at sunset for example.

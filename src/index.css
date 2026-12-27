@@ -218,6 +218,12 @@
   .field {
     @apply rounded-full border border-transparent bg-slate-800 px-3 py-2 text-sm text-slate-100 transition-colors placeholder:text-slate-500 hover:bg-slate-700/70 focus:border-pulse-400 focus:outline-none disabled:opacity-50;
   }
+  /* The device's own arrow and box differ on every browser, and Safari paints them grey. */
+  select.field {
+    appearance: none; -webkit-appearance: none; padding-right: 2.1rem; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237A95A3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1rem;
+  }
   .glass {
     background: rgb(var(--slate-900) / 0.86);
     border: 1px solid var(--edge);
@@ -349,7 +355,7 @@
 }
 
 @layer components {
-  .dock, :root[data-theme="dark"] .dock { background: rgb(var(--slate-900) / 0.82); }
+  .dock, :root[data-theme="dark"] .dock { background: rgb(var(--slate-900) / 0.9); }
   .dock:active { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .liquid { transition: none; } }

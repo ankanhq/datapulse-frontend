@@ -18,7 +18,10 @@ export function sharesOf(items, total) {
   const left = sum - shown.reduce((s, i) => s + i.value, 0);
   // A sliver left by adding decimals isn't a group.
   if (left > sum * 1e-6) shown.push({ label: "Everything else", value: left, rest: true });
-  return shown.map((i) => ({ ...i, share: (100 * i.value) / sum }));
+  const out = shown.map((i) => ({ ...i, share: (100 * i.value) / sum }));
+  // 68.5 and 31.5 both round up. Two parts of a whole have to read 69% and 31%.
+  if (out.length === 2 && out[0].share % 1 === 0.5) out[1].share -= 0.5;
+  return out;
 }
 
 export function shareText(share) {
