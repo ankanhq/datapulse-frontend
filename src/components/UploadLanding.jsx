@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { fetchSummary, isBigFile, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, uploadDataset } from "../api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchSummary, isBigFile, listDatasets, loadSampleDataset, loadUrlDataset, pasteDataset, removeDataset, uploadDataset } from "../api";
 import { countOf, fmtDate } from "../lib/format";
 import Icon from "./icons";
 import { tilt } from "../lib/tilt";
@@ -45,12 +45,18 @@ const MAX_RECENT = 6;
 /** Files this account opened before. The server keeps an uploaded file's rows only
  *  for a short while, so opening an old one can fail; say so on that row. */
 function Recent({ disabled, onOpen }) {
+  const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ["datasets"], queryFn: listDatasets, staleTime: 0, retry: false });
+  const [all, setAll] = useState(false);
+  const [asking, setAsking] = useState(null); // id of the file about to be removed
+  const [removing, setRemoving] = useState(false);
+  const [failed, setFailed] = useState("");
   const [opening, setOpening] = useState(null);
   const [gone, setGone] = useState({});
 
   // The sample has its own button, so leave it out of the list.
-  const items = (data ?? []).filter((d) => d.source !== "sample").slice(0, MAX_RECENT);
+  const files = (data ?? []).filter((d) => d.source !== "sample");
+  const items = all ? files : files.slice(0, MAX_RECENT);
   if (!items.length) return null;
 
   async function open(d) {
@@ -65,19 +71,48 @@ function Recent({ disabled, onOpen }) {
     }
   }
 
+  async function remove(d) {
+    setRemoving(true);
+    setFailed("");
+    try {
+      await removeDataset(d.dataset_id).catch((e) => {
+        if (e.status !== 404) throw e; // already gone is what they wanted
+      });
+      queryClient.setQueryData(["datasets"], (list) => list?.filter((f) => f.dataset_id !== d.dataset_id));
+      setAsking(null);
+    } catch (e) {
+      setFailed(e.message);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <section>
       <h2 className="text-base font-semibold text-slate-50">Recent files</h2>
       <ul className="panel mt-3 overflow-hidden">
         {items.map((d) => {
           const problem = gone[d.dataset_id];
+          if (asking === d.dataset_id) {
+            return (
+              <li key={d.dataset_id} className="border-b border-slate-800 px-4 py-3 last:border-0">
+                <p className="break-words text-sm font-medium text-slate-100">Remove {d.name}?</p>
+                <p className="mt-0.5 text-xs text-slate-400">It leaves this list for good. Its share link and Monday email stop too.</p>
+                {failed && <p role="alert" className="mt-1 text-xs text-red-300">{failed}</p>}
+                <span className="mt-2.5 flex gap-2">
+                  <button type="button" className="btn-primary" disabled={removing} onClick={() => remove(d)}>{removing ? "Removing…" : "Remove"}</button>
+                  <button type="button" autoFocus className="btn" disabled={removing} onClick={() => setAsking(null)}>Keep</button>
+                </span>
+              </li>
+            );
+          }
           return (
-            <li key={d.dataset_id} className="border-b border-slate-800 last:border-0">
+            <li key={d.dataset_id} className="flex items-center border-b border-slate-800 last:border-0">
               <button
                 type="button"
                 onClick={() => open(d)}
                 disabled={disabled || !!opening || !!problem}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-slate-800/50"
+                className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 text-left transition-colors enabled:hover:bg-slate-800/50"
               >
                 <span className="text-slate-500"><Icon name={d.source === "url" ? "link" : "file"} className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1">
@@ -88,10 +123,23 @@ function Recent({ disabled, onOpen }) {
                 </span>
                 {opening === d.dataset_id ? <Spinner label="" /> : !problem && <span className="text-slate-500"><Icon name="chevron" /></span>}
               </button>
+              <button
+                type="button"
+                aria-label={`Remove ${d.name}`}
+                title="Remove from this list"
+                disabled={disabled || !!opening}
+                onClick={() => { setFailed(""); setAsking(d.dataset_id); }}
+                className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition enabled:hover:bg-slate-800 enabled:hover:text-slate-100"
+              >
+                <Icon name="close" className="h-4 w-4" />
+              </button>
             </li>
           );
         })}
       </ul>
+      {files.length > MAX_RECENT && (
+        <button type="button" className="btn mt-3" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${files.length} files`}</button>
+      )}
     </section>
   );
 }
