@@ -62,6 +62,39 @@ function MondayEmails() {
   );
 }
 
+const SUPPORT = "rowmirasupport@gmail.com";
+
+/** The address itself, to copy, as well as a link: on many computers a mail link opens nothing. */
+function Contact() {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(SUPPORT);
+      setCopied("Copied");
+      setTimeout(() => setCopied(""), 2000);
+    } catch {
+      setCopied("Select the address to copy it");
+    }
+  }
+  return (
+    <>
+      <Row icon="send" tile="blue" label="Contact us" onClick={() => setOpen(!open)} expanded={open} />
+      {open && (
+        <div className="px-4 pb-4 pt-1 text-sm text-slate-400">
+          <p>Found a problem, or have an idea? Write to us.</p>
+          <p className="mt-1.5 select-all break-all text-[15px] font-medium text-slate-100">{SUPPORT}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`mailto:${SUPPORT}?subject=${encodeURIComponent("About Rowmira")}`} className="btn-primary">Write an email</a>
+            <button type="button" onClick={copy} className="btn">{copied || "Copy address"}</button>
+          </div>
+          <p role="status" className="sr-only">{copied}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** One place for everything about the account. A sheet from the bottom on a phone,
  *  a panel under the picture on a computer. */
 export default function Settings({ user, name, label, picture, onEdit, onClose, onSignOut }) {
@@ -163,6 +196,7 @@ export default function Settings({ user, name, label, picture, onEdit, onClose, 
         <div className="settings-group mt-4">
           {me?.admin && <Row icon="overview" tile="blue" label="Admin" href="/admin" />}
           {!guest && <MondayEmails />}
+          <Contact />
           <Row icon="file" tile="violet" label="Privacy" href="/privacy" />
         </div>
 

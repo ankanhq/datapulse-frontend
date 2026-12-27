@@ -102,6 +102,40 @@ function openedOn(epochSeconds) {
   return fmtDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
 }
 
+/** For someone's first visit. It goes for good once they close it or open a file. */
+function Welcome({ busy, onSample }) {
+  const [closed, setClosed] = useState(() => {
+    try {
+      return !!localStorage.getItem("dp-welcomed");
+    } catch {
+      return false; // storage blocked: the hint comes back next time, which does no harm
+    }
+  });
+  const { data: files } = useQuery({ queryKey: ["datasets"], queryFn: listDatasets, staleTime: 0, retry: false });
+  if (closed || files?.length !== 0) return null;
+  function close() {
+    setClosed(true);
+    try {
+      localStorage.setItem("dp-welcomed", "yes");
+    } catch {
+      /* storage blocked */
+    }
+  }
+  return (
+    <aside aria-label="Welcome" className="panel mt-6 flex animate-view-in items-start gap-3 p-4 sm:p-5">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-slate-50">Welcome to Rowmira</p>
+        <p className="mt-1 text-[15px] leading-relaxed text-slate-300">Upload a sheet below. No file yet? Look around with our sample first.</p>
+        {/* On a computer the sample has its own button, right beside this. */}
+        <button type="button" disabled={busy} onClick={onSample} className="btn mt-3 lg:hidden">Open the sample</button>
+      </div>
+      <button type="button" onClick={close} aria-label="Close the welcome" className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-800 hover:text-slate-100">
+        <Icon name="close" className="h-4 w-4" />
+      </button>
+    </aside>
+  );
+}
+
 export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
   const inputRef = useRef(null);
   const [mode, setMode] = useState("file"); // "file" | "paste" | "url"
@@ -275,6 +309,8 @@ export default function UploadLanding({ onLoaded, onPrepareDashboard }) {
       <p className="mt-4 max-w-prose text-lg text-slate-300">
         You'll get a chart, the findings that stand out, and the rows behind each one.
       </p>
+
+      <Welcome busy={!!busy} onSample={handleSample} />
 
       <div className="mb-4 mt-6 flex gap-6 border-b border-slate-800">
         {tab("file", "Upload a file")}
