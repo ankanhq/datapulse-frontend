@@ -287,6 +287,9 @@ export const setUserBlocked = (id, blocked) =>
     body: JSON.stringify({ blocked }),
   }, LOAD_TIMEOUT_MS);
 
+/** Delete someone's account and everything it owns. There is no undo. */
+export const removeUser = (id) => requestJson(`${API_BASE}/admin/users/${id}`, { method: "DELETE" }, LOAD_TIMEOUT_MS);
+
 /** The person's profile picture: a character's name, a small photo, or null. */
 export const fetchPicture = async () => (await requestJson(`${API_BASE}/account/picture`)).picture;
 export const savePicture = (picture) =>

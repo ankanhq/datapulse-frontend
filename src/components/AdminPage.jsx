@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchAdminUsers, setUserBlocked } from "../api";
+import { fetchAdminUsers, removeUser, setUserBlocked } from "../api";
 import { countUsers, filterUsers } from "../lib/adminUsers";
 import { fmtNumber } from "../lib/format";
 import Icon from "./icons";
@@ -14,13 +14,13 @@ const date = (value) =>
   value ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Never";
 
 /** The owner's page: who has an account, how much they use, and a way to block
- *  someone. It never shows what is in anyone's file. */
+ *  or remove someone. It never shows what is in anyone's file. */
 export default function AdminPage() {
   const queryClient = useQueryClient();
   const [show, setShow] = useState("people");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
-  const [asking, setAsking] = useState(null); // id of the person about to be blocked
+  const [asking, setAsking] = useState(null); // { id, what: "block" | "remove" }
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null); // { text, error }
   const { data, error, isLoading, isFetching, refetch } = useQuery({
@@ -50,18 +50,13 @@ export default function AdminPage() {
   const counts = countUsers(data.users);
   const found = filterUsers(data.users, show, search);
 
-  async function change(user, blocked) {
+  async function run(user, call, done) {
     setBusy(user.id);
     setMessage(null);
     try {
-      await setUserBlocked(user.id, blocked);
+      await call();
       await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      const who = user.email ?? "That guest";
-      setMessage({
-        text: blocked
-          ? `${who} is blocked. If they're signed in now, it can take up to an hour to end.`
-          : `${who} can sign in again. Their old share links and Monday emails stay off.`,
-      });
+      setMessage({ text: `${user.email ?? "That guest"} ${done}` });
     } catch (e) {
       setMessage({ text: e?.message || "That didn't work. Try again.", error: true });
     } finally {
@@ -70,16 +65,33 @@ export default function AdminPage() {
     }
   }
 
+  const change = (u, blocked) => run(u, () => setUserBlocked(u.id, blocked), blocked
+    ? "is blocked. If they're signed in now, it can take up to an hour to end."
+    : "can sign in again. Their old share links and Monday emails stay off.");
+  const remove = (u) => run(u, () => removeUser(u.id), "is removed, with everything they saved.");
+
   const action = (u) => {
     if (u.id === data.you) return <span className="text-sm text-slate-400">You</span>;
     if (busy === u.id) return <span className="text-sm text-slate-400">Saving…</span>;
-    if (u.blocked) return <button type="button" className="btn" onClick={() => change(u, false)}>Unblock</button>;
-    if (asking !== u.id) return <button type="button" className="btn" aria-label={`Block ${u.email ?? "this guest"}`} onClick={() => setAsking(u.id)}>Block</button>;
+    const who = u.email ?? "this guest";
+    if (asking?.id === u.id) {
+      const removing = asking.what === "remove";
+      return (
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          <span className="text-sm text-slate-300">
+            {removing ? "Deletes the account, its files and links. You can't undo this." : "Their share links and Monday emails stop for good."}
+          </span>
+          <button type="button" className="btn-primary" onClick={() => (removing ? remove(u) : change(u, true))}>{removing ? "Yes, remove" : "Yes, block"}</button>
+          <button type="button" autoFocus className="btn" onClick={() => setAsking(null)}>Cancel</button>
+        </span>
+      );
+    }
     return (
-      <span className="flex flex-wrap items-center justify-end gap-2">
-        <span className="text-sm text-slate-300">Their share links and Monday emails stop for good.</span>
-        <button type="button" autoFocus className="btn-primary" onClick={() => change(u, true)}>Yes, block</button>
-        <button type="button" className="btn" onClick={() => setAsking(null)}>Cancel</button>
+      <span className="flex gap-2">
+        {u.blocked
+          ? <button type="button" className="btn" onClick={() => change(u, false)}>Unblock</button>
+          : <button type="button" className="btn" aria-label={`Block ${who}`} onClick={() => setAsking({ id: u.id, what: "block" })}>Block</button>}
+        <button type="button" className="btn" aria-label={`Remove ${who}`} onClick={() => setAsking({ id: u.id, what: "remove" })}>Remove</button>
       </span>
     );
   };
