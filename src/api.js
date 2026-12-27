@@ -273,6 +273,9 @@ export async function downloadClean(id, fixes, filename) {
 /** The signed-in user's saved datasets, newest first. */
 export const listDatasets = () => requestJson(`${API_BASE}/datasets`).then((r) => r.datasets ?? []);
 
+/** Take a file off the person's own list, with its share link and Monday email. */
+export const removeDataset = (id) => requestJson(`${API_BASE}/datasets/${id}`, { method: "DELETE" });
+
 /** Is this the owner? Decides only whether to show the Admin link; the server
  *  checks again on every admin call. */
 export const fetchAdminMe = () => requestJson(`${API_BASE}/admin/me`);
