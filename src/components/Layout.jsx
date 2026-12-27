@@ -29,7 +29,6 @@ export default function Layout({ children, user = null, onSignOut = null }) {
         <nav aria-label="Legal" className="mx-auto flex max-w-[1360px] gap-5 px-4 py-4 text-xs text-slate-500 sm:px-6">
           <a href="/privacy" className="hover:text-slate-200">Privacy</a>
           <a href="/terms" className="hover:text-slate-200">Terms</a>
-          <a href="https://github.com/ankanhq/datapulse" className="hover:text-slate-200">Source code</a>
         </nav>
       </footer>
     </div>
