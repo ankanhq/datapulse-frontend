@@ -36,8 +36,6 @@ const SharedReport = lazy(() => import("./components/SharedReport"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Keep previous data on screen while refetching (smoother filtering).
-      placeholderData: (prev) => prev,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
     },

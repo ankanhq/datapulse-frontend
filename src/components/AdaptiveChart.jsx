@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -71,14 +71,10 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, measure
   const { data, isLoading, isError, error, isFetching } = useQuery({
     queryKey: ["chart", datasetId, params],
     queryFn: () => fetchChart(datasetId, params),
-    placeholderData: keepPreviousData,
     enabled: !!column,
   });
 
-  // While a new column loads, `data` is still the previous column's. Its points
-  // have a different shape, so drawing them here gives a broken chart.
-  const stale = !!data && (data.column !== column || data.chart_type !== chartType || !!data.series !== splitActive);
-  const points = stale ? [] : data?.data ?? [];
+  const points = data?.data ?? [];
 
   // Build the Chart.js descriptor once so it drives both the on-screen chart
   // and the white-background exports.
@@ -93,11 +89,11 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, measure
   if (chartType === "time_series") {
     chartJsType = "line";
     const metric = agg === "count" ? "Rows" : `${AGG_LABEL[agg]} ${prettyName(yColumn).toLowerCase()}`;
-    const per = data?.interval && !stale ? ` per ${data.interval}` : " over time";
+    const per = data?.interval ? ` per ${data.interval}` : " over time";
     if (splitActive) {
       // One line per category value (from the backend's { labels, series } shape).
-      const labels = stale ? [] : data?.labels ?? [];
-      const series = stale ? [] : data?.series ?? [];
+      const labels = data?.labels ?? [];
+      const series = data?.series ?? [];
       defaultTitle = `${metric}${per}, by ${prettyName(splitBy).toLowerCase()}`;
       chartOptions = axisOptions(theme, { legend: true, wholeNumbers });
       chartData = {
@@ -152,7 +148,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, measure
   const Chart = chartJsType === "line" ? Line : Bar;
 
   // Row/point presence across both shapes (single `data` vs split `series`).
-  const chartLen = stale ? 0 : splitActive ? (data?.labels?.length ?? 0) : points.length;
+  const chartLen = splitActive ? (data?.labels?.length ?? 0) : points.length;
   const hasChart = chartLen > 0 && !!chartData;
   const exportTitle = title.trim() || defaultTitle;
   const exportConfig = {
@@ -251,7 +247,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, measure
       <div className="relative flex-1" style={{ minHeight: chartHeight }} aria-busy={isFetching}>
         {isError ? (
           <p className="text-sm text-red-300">The chart didn't load: {error.message}</p>
-        ) : isLoading || stale ? (
+        ) : isLoading ? (
           <Spinner label="Drawing chart…" />
         ) : chartLen === 0 ? (
           <p className="text-sm text-slate-400">This column has no values to chart.</p>

@@ -35,7 +35,6 @@ export function usePicture(userId) {
     enabled: !!userId,
     initialData: () => remembered(userId),
     initialDataUpdatedAt: 0,
-    placeholderData: undefined, // never someone else's
     staleTime: Infinity,
     retry: 1,
   });

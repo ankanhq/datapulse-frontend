@@ -18,7 +18,6 @@ export default function ShareButton({ dataset, guest }) {
     queryKey: key,
     queryFn: () => fetchShare(dataset.dataset_id),
     enabled: open,
-    placeholderData: undefined,
   });
   const busy = pending !== null;
   const url = share?.active ? `${window.location.origin}${share.url}` : "";

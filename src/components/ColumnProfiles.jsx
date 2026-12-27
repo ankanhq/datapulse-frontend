@@ -58,7 +58,6 @@ function Preview({ datasetId, col, total }) {
   const { data, isError } = useQuery({
     queryKey: ["chart", datasetId, params],
     queryFn: () => fetchChart(datasetId, params),
-    placeholderData: undefined,
   });
   if (isError) return <p className="text-xs text-slate-500">No preview</p>;
   if (!data) return <div className="h-7 rounded-sm bg-slate-800/60" />;

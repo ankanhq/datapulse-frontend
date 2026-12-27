@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { fetchComparison } from "../api";
 import { plainName, prettyName } from "../lib/format";
 import { sharesOf } from "../lib/shares";
@@ -14,10 +14,9 @@ export default function SharePanel({ datasetId, numbers, groups }) {
   const [measure, setMeasure] = useState(() => ADDS_UP.map((r) => numbers.find((c) => r.test(c.name))?.name).find(Boolean) ?? "");
   const group = picked || groups[0];
   const params = { agg: measure ? "sum" : "count", metric_column: measure || undefined, dimension_column: group };
-  const { data, isError, error, isPlaceholderData, refetch } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["compare-totals", datasetId, params],
     queryFn: () => fetchComparison(datasetId, params),
-    placeholderData: keepPreviousData,
     staleTime: Infinity,
     retry: 1,
   });
@@ -51,7 +50,7 @@ export default function SharePanel({ datasetId, numbers, groups }) {
       ) : !data ? (
         <div className="flex h-60 items-center justify-center"><Spinner label="Drawing chart…" /></div>
       ) : parts ? (
-        <div className={isPlaceholderData ? "opacity-50" : ""}><RoundChart key={`${group}-${measure}`} parts={parts} measure={measure ? `Total ${name}` : "Rows"} /></div>
+        <RoundChart key={`${group}-${measure}`} parts={parts} measure={measure ? `Total ${name}` : "Rows"} />
       ) : (
         <p className="text-sm text-slate-400">These numbers don't add up to a whole, so there are no shares to show. Pick another number above.</p>
       )}
