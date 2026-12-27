@@ -13,7 +13,7 @@ import {
   Filler,
 } from "chart.js";
 import { fetchChart } from "../api";
-import { dateAxisLabels, prettyName } from "../lib/format";
+import { dateAxisLabels, plainName, prettyName } from "../lib/format";
 import { axisOptions, chartColors, useTheme } from "../theme";
 import Icon from "./icons";
 import Spinner from "./Spinner";
@@ -36,19 +36,16 @@ function chartTypeFor(colType) {
   return "category_counts";
 }
 
-export default function AdaptiveChart({ datasetId, datasetName, columns, column, onColumnChange }) {
+export default function AdaptiveChart({ datasetId, datasetName, columns, measures: numericColumns, column, onColumnChange }) {
   const theme = useTheme();
   const colors = chartColors(theme);
-  const numericColumns = useMemo(
-    () => columns.filter((c) => c.type === "number"),
-    [columns]
-  );
   const categoryColumns = useMemo(
     () => columns.filter((c) => c.type === "text"),
     [columns]
   );
   const [agg, setAgg] = useState("count");
-  const [yColumn, setYColumn] = useState(numericColumns[0]?.name ?? "");
+  const [pickedY, setYColumn] = useState("");
+  const yColumn = numericColumns.some((c) => c.name === pickedY) ? pickedY : numericColumns[0]?.name ?? "";
   const [splitBy, setSplitBy] = useState(""); // "" = single line
 
   // Export controls.
@@ -221,7 +218,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Column to chart" className="field max-w-[11rem]" value={column} onChange={(e) => onColumnChange(e.target.value)}>
             {columns.map((c) => (
-              <option key={c.name} value={c.name}>{c.name}</option>
+              <option key={c.name} value={c.name}>{prettyName(c.name)}</option>
             ))}
           </select>
           {chartType === "time_series" && (
@@ -234,7 +231,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
               {agg !== "count" && (
                 <select aria-label="Number column" className="field max-w-[10rem]" value={yColumn} onChange={(e) => setYColumn(e.target.value)}>
                   {numericColumns.map((c) => (
-                    <option key={c.name} value={c.name}>{c.name}</option>
+                    <option key={c.name} value={c.name}>{prettyName(c.name)}</option>
                   ))}
                 </select>
               )}
@@ -242,7 +239,7 @@ export default function AdaptiveChart({ datasetId, datasetName, columns, column,
                 <select aria-label="Split into lines by" className="field max-w-[11rem]" value={splitBy} onChange={(e) => setSplitBy(e.target.value)}>
                   <option value="">No split</option>
                   {categoryColumns.map((c) => (
-                    <option key={c.name} value={c.name}>Split by {c.name}</option>
+                    <option key={c.name} value={c.name}>Split by {plainName(c.name)}</option>
                   ))}
                 </select>
               )}

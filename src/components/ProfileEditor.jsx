@@ -98,7 +98,7 @@ export default function ProfileEditor({ user, name, picture, onClose }) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
+        <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain p-5 sm:p-6">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => file.current.click()} className="btn">
               <Icon name="image" />

@@ -78,4 +78,7 @@ export function sortInsights(insights = []) {
 }
 
 /** Top insights arrive titled "#1: …"; the page order already says that. */
-export const cleanTitle = (title) => String(title || "").replace(/^#\d+:\s*/, "");
+export const cleanTitle = (title) => {
+  const t = String(title || "").replace(/^#\d+:\s*/, "");
+  return t.charAt(0).toUpperCase() + t.slice(1); // a title can start with a column's name, like "units sold"
+};

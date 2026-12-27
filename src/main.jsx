@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App.jsx";
 import AuthGate from "./AuthGate.jsx";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Layout from "./components/Layout";
 import Spinner from "./components/Spinner";
 import LegalPage from "./components/LegalPage";
@@ -83,9 +84,9 @@ function buildRoot() {
 
 function render() {
   ReactDOM.createRoot(document.getElementById("root")).render(
-    <React.StrictMode>
+    <React.StrictMode><ErrorBoundary>
       <QueryClientProvider client={queryClient}>{buildRoot()}</QueryClientProvider>
-    </React.StrictMode>
+    </ErrorBoundary></React.StrictMode>
   );
 }
 
@@ -95,14 +96,14 @@ function render() {
 const legalPath = window.location.pathname.replace(/\/+$/, "") || "/";
 if (legalPath === "/privacy" || legalPath === "/terms") {
   ReactDOM.createRoot(document.getElementById("root")).render(
-    <React.StrictMode>
+    <React.StrictMode><ErrorBoundary>
       <LegalPage kind={legalPath === "/terms" ? "terms" : "privacy"} />
-    </React.StrictMode>
+    </ErrorBoundary></React.StrictMode>
   );
 } else if (/^\/s\//.test(legalPath)) {
   // A share link (/s/<token>) opens for anyone, so it renders outside AuthGate too.
   ReactDOM.createRoot(document.getElementById("root")).render(
-    <React.StrictMode>
+    <React.StrictMode><ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <Layout>
           <Suspense fallback={<Spinner label="Opening the findings…" className="mt-8" />}>
@@ -110,18 +111,18 @@ if (legalPath === "/privacy" || legalPath === "/terms") {
           </Suspense>
         </Layout>
       </QueryClientProvider>
-    </React.StrictMode>
+    </ErrorBoundary></React.StrictMode>
   );
 } else if (/^\/stop\//.test(legalPath)) {
   // The unsubscribe link in a Monday email. People may open it signed out.
   ReactDOM.createRoot(document.getElementById("root")).render(
-    <React.StrictMode>
+    <React.StrictMode><ErrorBoundary>
       <Layout>
         <Suspense fallback={<Spinner label="Loading…" className="mt-8" />}>
           <StopWeekly token={encodeURIComponent(legalPath.slice(6))} />
         </Suspense>
       </Layout>
-    </React.StrictMode>
+    </ErrorBoundary></React.StrictMode>
   );
 } else {
   // Process any OAuth return (exchange the PKCE code for a session and scrub the

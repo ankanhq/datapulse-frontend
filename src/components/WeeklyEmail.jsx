@@ -7,7 +7,7 @@ import Switch from "./Switch";
 
 const WHY_NOT = {
   not_linked:
-    "Rowmira reads your sheet again each week, so this works with a linked Google Sheet, not a file you uploaded. Choose “Open another file”, then “Google Sheet”.",
+    "Rowmira reads your sheet again each week, so this works only with a linked Google Sheet. Choose “Open another file”, then “Google Sheet”.",
   no_dates: "This sheet has no column of dates, so Rowmira can't tell last week from the week before. Add one, then refresh.",
 };
 

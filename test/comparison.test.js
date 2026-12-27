@@ -11,7 +11,7 @@ describe("comparison", () => {
   });
   it("says higher or lower for two groups, never up or down", () => {
     const c = buildComparison(side(200, { A: 200 }), side(50, { A: 50 }), "sum", { over: false, names: ["UPI", "Cash"] });
-    expect(c.narrative).toBe("Cash is lower than UPI by 150 (-75.0%). The biggest gap is in A (-150).");
+    expect(c.narrative).toBe("Total is lower for Cash than for UPI, by 150 (-75.0%). The biggest gap is in A (-150).");
   });
   it("leaves a group with no rows out of averages", () => {
     const c = buildComparison(side(10, { A: 10, B: 900 }), side(12, { A: 12 }), "avg");

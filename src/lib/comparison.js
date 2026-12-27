@@ -6,7 +6,7 @@ const AGG_LABEL = { sum: "Total", avg: "Average", count: "Rows" };
 
 export function fmt(value, digits = 2) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
-  return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
+  return Number(value).toLocaleString(undefined, { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : digits });
 }
 
 export function fmtSigned(value, agg) {
@@ -24,8 +24,8 @@ export function pct(delta, baseline) {
 
 /** Two totals, and how each group differs between them. `over` says the two sides are
  *  the same thing at two times, so it "went up"; two shops or files are only higher
- *  or lower than each other. */
-export function buildComparison(first, second, agg, { over = true, names = ["", ""] } = {}) {
+ *  or lower than each other. `measure` is the number column's name, for the sentence. */
+export function buildComparison(first, second, agg, { over = true, names = ["", ""], measure = "" } = {}) {
   const baseTotal = Number(first?.total) || 0;
   const currentTotal = Number(second?.total) || 0;
   const delta = currentTotal - baseTotal;
@@ -44,16 +44,19 @@ export function buildComparison(first, second, agg, { over = true, names = ["", 
     .map(({ label, baseline = 0, current = 0 }) => ({ label, baseline, current, delta: current - baseline }))
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
-  const label = AGG_LABEL[agg];
-  const size = `${fmt(Math.abs(delta), agg === "count" ? 0 : 2)}${baseTotal ? ` (${pct(delta, baseTotal)})` : ""}`;
+  const label = measure && agg !== "count" ? `${AGG_LABEL[agg]} ${measure}` : AGG_LABEL[agg];
+  const amount = fmt(Math.abs(delta), agg === "count" ? 0 : 2);
+  const share = baseTotal ? ` (${pct(delta, baseTotal)})` : "";
   const top = drivers.find((d) => d.delta !== 0);
   let sentence;
   if (over) {
-    sentence = delta ? `${label} went ${delta > 0 ? "up" : "down"} by ${size}.` : `${label} stayed the same.`;
+    sentence = delta ? `${label} went ${delta > 0 ? "up" : "down"} by ${amount}${share}.` : `${label} stayed the same.`;
+  } else if (!delta) {
+    sentence = `${label} ${agg === "count" ? "are" : "is"} the same for ${names[0]} and ${names[1]}.`;
+  } else if (agg === "count") {
+    sentence = `${names[1]} has ${amount} ${delta > 0 ? "more" : "fewer"} ${Math.abs(delta) === 1 ? "row" : "rows"} than ${names[0]}${share}.`;
   } else {
-    sentence = delta
-      ? `${names[1]} is ${delta > 0 ? "higher" : "lower"} than ${names[0]} by ${size}.`
-      : `${names[0]} and ${names[1]} are the same.`;
+    sentence = `${label} is ${delta > 0 ? "higher" : "lower"} for ${names[1]} than for ${names[0]}, by ${amount}${share}.`;
   }
   if (top) {
     sentence += over

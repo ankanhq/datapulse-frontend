@@ -86,6 +86,8 @@ export default function Overview({ dataset, onOpenInsight, onFix, fixAsked }) {
     queryFn: () => fetchSummary(datasetId),
   });
 
+  // Order numbers can be added up, but the total means nothing.
+  const measures = columns.filter((c) => c.type === "number" && !summary.data?.columns.some((x) => x.name === c.name && x.identifier));
   // Text columns whose values repeat, the ones with few values first: those make a chart people can read.
   const groups = (summary.data?.columns ?? [])
     .filter((c) => c.type === "text" && c.distinct > 1 && c.distinct * 2 <= summary.data.total_rows)
@@ -101,13 +103,14 @@ export default function Overview({ dataset, onOpenInsight, onFix, fixAsked }) {
     <div className="flex flex-col gap-5">
       <StandsOut dataset={dataset} onOpenInsight={onOpenInsight} />
       <Ask datasetId={datasetId} onFix={onFix} />
-      {groups.length > 0 && <SharePanel datasetId={datasetId} columns={columns} groups={groups} />}
+      {groups.length > 0 && <SharePanel datasetId={datasetId} numbers={measures} groups={groups} />}
       <FixIt dataset={dataset} asked={fixAsked} />
       <div ref={chartRef} className="scroll-mt-20">
           <AdaptiveChart
             datasetId={datasetId}
             datasetName={dataset.name}
             columns={columns}
+            measures={measures}
             column={column}
             onColumnChange={setColumn}
           />

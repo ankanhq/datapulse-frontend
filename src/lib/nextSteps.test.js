@@ -13,9 +13,9 @@ test("each question opens its own answer", () => {
     data_quality: { duplicate_rows: 3 },
   });
   expect(steps.map((s) => s.question)).toEqual([
-    "Is the total Amount higher for Salt Lake than for Gariahat?",
-    "Is the odd Amount value a mistake?",
-    "How did each Shop change in the second half?",
+    "Is the total amount higher for Salt Lake than for Gariahat?",
+    "Is the odd amount value a mistake?",
+    "How did each shop change in the second half?",
     "Should the 3 repeated rows be removed?"]);
   expect(steps[0].open.compare).toMatchObject({ column: "shop", baseline: "Gariahat", current: "Salt Lake", metric: "amount" });
   expect(steps[1].open).toEqual({ proof: "anomaly_amount" });

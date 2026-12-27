@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { downloadExport, fetchQuery, fetchRows } from "../api";
-import { fmtDate } from "../lib/format";
+import { fmtDate, prettyName } from "../lib/format";
 import Icon from "./icons";
 import Spinner from "./Spinner";
 
@@ -231,7 +231,7 @@ export default function DataTable({
           <form onSubmit={addFilter} className="flex flex-wrap items-center gap-2">
             <select aria-label="Filter column" className={`${inputClass} max-w-[11rem]`} value={draftCol} onChange={(e) => pickDraftCol(e.target.value)}>
               {columns.map((c) => (
-                <option key={c.name} value={c.name}>{c.name}</option>
+                <option key={c.name} value={c.name}>{prettyName(c.name)}</option>
               ))}
             </select>
             <select aria-label="Condition" className={inputClass} value={draftOp} onChange={(e) => setDraftOp(e.target.value)}>

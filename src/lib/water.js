@@ -89,7 +89,9 @@ void main(){
  float quiet=1.-.97*max(words,max(cover,foot*.8));
  col+=quiet*(sp*mix(.75,.9,lt)+fr*mix(vec3(.10,.30,.40),vec3(.35,.42,.45),lt)
   +max(h,0.)*mix(.5,.7,lt));
- float dith=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);col+=(dith-.5)/255.;
+ // A little grain, so the soft colours show no bands. No sin() of a big number here:
+ // some graphics drivers answer that with nothing at all, and part of the page went black.
+ float dith=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));col+=(dith-.5)/255.;
  gl_FragColor=vec4(col,1.);}`;
 
 const MAX_DROPS = 10;

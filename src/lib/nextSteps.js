@@ -1,4 +1,4 @@
-import { countOf, fmtNumber, prettyName } from "./format";
+import { countOf, fmtNumber, plainName } from "./format";
 
 const MONEY = /amount|revenue|sales|total|income|profit|price|paid|cost|value/i;
 
@@ -7,7 +7,7 @@ const n = (x) => fmtNumber(x, Math.abs(x) >= 100_000 ? 0 : 2);
 function moved(top) {
   if (!top) return undefined;
   const { label, first_half: a, second_half: b } = top;
-  return `${label} changed the most, from ${countOf(a, "row")} to ${n(b)}.`;
+  return `${label} ${b >= a ? "added" : "lost"} the most, from ${countOf(a, "row")} to ${n(b)}.`;
 }
 
 function busiest({ busiest_weekday: day, weekday_counts: counts = {} }) {
@@ -38,26 +38,26 @@ export function nextSteps(report, columns = []) {
 
   for (const { id, supporting_metrics: m = {} } of found) {
     if (id === "what_changed" && m.dimension) {
-      add("compare", `How did each ${prettyName(m.dimension)} change in the second half?`, "Compare them", {
+      add("compare", `How did each ${plainName(m.dimension)} change in the second half?`, "Compare them", {
         compare: { mode: "time", dateColumn: m.date_column, breakdown: m.dimension },
       }, moved(m.top_movers?.[0]));
     } else if (id.startsWith("anomaly_") && m.outlier_count > 0) {
       add("sort", m.outlier_count === 1
-        ? `Is the odd ${prettyName(m.column)} value a mistake?`
-        : `Are the ${m.outlier_count} odd ${prettyName(m.column)} values mistakes?`, "See the rows", { proof: id },
+        ? `Is the odd ${plainName(m.column)} value a mistake?`
+        : `Are the ${m.outlier_count} odd ${plainName(m.column)} values mistakes?`, "See the rows", { proof: id },
         m.q1 === undefined ? undefined : `${m.outlier_count === 1 ? `It is ${n(m.max_outlier)}` : `They go from ${n(m.min_outlier)} to ${n(m.max_outlier)}`}. Most are between ${n(m.q1)} and ${n(m.q3)}.`);
     } else if (id.startsWith("concentration_") && m.runner_up) {
       add("compare", money
-        ? `Is the total ${prettyName(money).replace(/^total\s+/i, "")} higher for ${m.dominant_value} than for ${m.runner_up}?`
+        ? `Is the total ${plainName(money).replace(/^total\s+/i, "")} higher for ${m.dominant_value} than for ${m.runner_up}?`
         : `How does ${m.dominant_value} compare with ${m.runner_up}?`, "Compare them", {
         compare: { mode: "filter", column: m.column, baseline: m.runner_up, current: m.dominant_value, metric: money },
       }, money || !m.count ? undefined : `${m.dominant_value} has ${countOf(m.count, "row")}, ${m.runner_up} has ${n(m.runner_up_count)}.`);
     } else if (id === "time_pattern" && m.busiest_weekday) {
       add("date", `What happens on a ${m.busiest_weekday}?`, "See the rows", { proof: id }, busiest(m));
     } else if (id.startsWith("correlation") && /moderate|strong/.test(m.strength) && m.pair) {
-      add("table", `When ${prettyName(m.pair[0])} goes up, does ${prettyName(m.pair[1])} ${m.pearson_r < 0 ? "go down" : "go up too"}?`, "See the rows", { proof: id });
+      add("table", `When ${plainName(m.pair[0])} goes up, does ${plainName(m.pair[1])} ${m.pearson_r < 0 ? "go down" : "go up too"}?`, "See the rows", { proof: id }, m.strength === "strong" ? "Yes, nearly always." : "Often, but not always.");
     } else if (id === "missing_data" && m.worst_column) {
-      add("evidence", `Which rows have no ${prettyName(m.worst_column)}?`, "Fix it", { fix: true }, m.worst_missing_pct ? `${n(Math.round(m.worst_missing_pct))}% of them have a blank there.` : undefined);
+      add("evidence", `Which rows have no ${plainName(m.worst_column)}?`, "Fix it", { fix: true }, m.worst_missing_pct ? `${n(Math.round(m.worst_missing_pct))}% of them have a blank there.` : undefined);
     }
   }
   const repeats = report?.data_quality?.duplicate_rows ?? 0;
