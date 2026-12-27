@@ -30,7 +30,6 @@ export default function WeeklyEmail({ dataset, guest }) {
     queryKey: key,
     queryFn: () => fetchWeekly(id),
     enabled: open,
-    placeholderData: undefined,
   });
   const metric = picked ?? data?.metric;
   const preview = useQuery({

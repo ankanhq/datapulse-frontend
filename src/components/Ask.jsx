@@ -30,7 +30,6 @@ export default function Ask({ datasetId, onFix }) {
     queryKey: ["ask", datasetId, asked],
     queryFn: () => askQuestion(datasetId, asked),
     enabled: !!asked,
-    placeholderData: undefined,
     staleTime: Infinity,
     retry: false,
   });
@@ -209,7 +208,6 @@ function Rows({ datasetId, ids, marked }) {
   const { data, isError, error } = useQuery({
     queryKey: ["evidence-rows", datasetId, ids, undefined],
     queryFn: () => fetchRows(datasetId, ids),
-    placeholderData: undefined,
   });
   if (isError) return <p className="mt-4 text-sm text-red-300">The rows didn't load: {error.message}</p>;
   if (!data) return <div className="mt-4"><Spinner label="Loading the rows…" /></div>;

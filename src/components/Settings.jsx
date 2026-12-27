@@ -34,7 +34,7 @@ function MondayEmails() {
   const { data: files } = useQuery({ queryKey: ["datasets"], queryFn: listDatasets, retry: false });
   const sheets = (files ?? []).filter((f) => f.source === "url").slice(0, 20);
   const answers = useQueries({
-    queries: sheets.map((f) => ({ queryKey: ["weekly", f.dataset_id], queryFn: () => fetchWeekly(f.dataset_id), placeholderData: undefined, retry: false })),
+    queries: sheets.map((f) => ({ queryKey: ["weekly", f.dataset_id], queryFn: () => fetchWeekly(f.dataset_id), retry: false })),
   });
   const on = sheets.filter((_, i) => answers[i].data?.active);
 

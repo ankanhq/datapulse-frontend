@@ -27,7 +27,6 @@ function Step({ step, datasetId, onOpen }) {
     queryKey: ["compare-totals", datasetId, params],
     queryFn: () => fetchComparison(datasetId, params),
     enabled: asks,
-    placeholderData: undefined,
     staleTime: Infinity,
     retry: 1,
   });

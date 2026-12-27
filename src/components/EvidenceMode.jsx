@@ -101,7 +101,6 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
     queryKey: ["evidence-rows", datasetId, rowIds, filtersParam],
     queryFn: () => fetchRows(datasetId, rowIds, filtersParam),
     enabled: !!insight && rowIds.length > 0,
-    placeholderData: keepPreviousData,
   });
 
   // Close on Escape, lock background scroll while open, and move focus into the

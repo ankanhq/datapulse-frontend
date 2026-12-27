@@ -83,7 +83,6 @@ export default function DataTable({
     queryKey: ["evidence-rows", datasetId, highlightIds, filtersJson],
     queryFn: () => fetchRows(datasetId, highlightIds, filtersJson),
     enabled: highlightIds.length > 0,
-    placeholderData: keepPreviousData,
   });
   const evidenceRows = evidenceQuery.data?.data ?? [];
 

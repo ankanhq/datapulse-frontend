@@ -135,7 +135,6 @@ export default function FixIt({ dataset, asked = 0 }) {
   const { data, refetch } = useQuery({
     queryKey: ["problems", dataset.dataset_id],
     queryFn: () => fetchProblems(dataset.dataset_id),
-    placeholderData: undefined,
     retry: 1,
   });
   const problems = data?.problems ?? [];
