@@ -9,7 +9,7 @@ rows that prove it. Free, and you can use it without an account.
 
 ![Rowmira's front page: a sheet under water with one row lit up in yellow](docs/front.jpg)
 
-This repo is the app people see (React). The [backend](https://github.com/ankanhq/datapulse) is a separate
+This repo is the app people see (React). The [backend](https://github.com/ankanhq/rowmira-backend) is a separate
 FastAPI and DuckDB service that reads the files and does the maths.
 
 ## What it does
@@ -80,7 +80,7 @@ cp .env.example .env    # then fill in the values below
 npm run dev             # http://localhost:5173
 ```
 
-You also need the [backend](https://github.com/ankanhq/datapulse) running.
+You also need the [backend](https://github.com/ankanhq/rowmira-backend) running.
 
 | Variable | What it is |
 |----------|------------|
@@ -118,12 +118,12 @@ React, Vite, Tailwind CSS, Chart.js, TanStack Query, jsPDF and Supabase Auth.
 | `test/`, `src/lib/*.test.js` | Tests |
 
 Putting it online is covered in the backend's
-[DEPLOY.md](https://github.com/ankanhq/datapulse/blob/main/DEPLOY.md).
+[DEPLOY.md](https://github.com/ankanhq/rowmira-backend/blob/main/DEPLOY.md).
 
 ## The name
 
-*Row* plus *mira*, Spanish for "look": look at the row. It used to be called DataPulse, and the repos keep
-that name.
+*Row* plus *mira*, Spanish for "look": look at the row. It used to be called DataPulse, so a
+few settings still carry that name.
 
 ## License
 

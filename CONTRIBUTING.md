@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Set up
 
-1. Run the [backend](https://github.com/ankanhq/datapulse) on `http://localhost:8000`.
+1. Run the [backend](https://github.com/ankanhq/rowmira-backend) on `http://localhost:8000`.
 2. Copy `.env.example` to `.env` and add the URL and anon key of a Supabase project (the free tier works).
    Turn on anonymous sign-ins there to use the guest button.
 3. `npm install`, then `npm run dev`.
