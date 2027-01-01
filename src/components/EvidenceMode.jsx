@@ -235,7 +235,7 @@ function EvidenceDrawer({ datasetId, filtersParam, insight, onClose, onHighlight
           <section>
             <h4 className="mb-2 text-sm font-semibold text-slate-200">The numbers</h4>
             <dl className="grid gap-2 sm:grid-cols-2">
-              {[...Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)), ["confidence, out of 100", Math.round(insight.confidence * 100)], ["trust, out of 100", insight.trust_score]].map(([k, v]) => (
+              {[...Object.entries(metrics).filter(([k]) => !INTERNAL.has(k)), ...(metrics.rare_but_real ? [] : [["confidence, out of 100", Math.round(insight.confidence * 100)]]), ["trust, out of 100", insight.trust_score]].map(([k, v]) => (
                 <div key={k} className="rounded-2xl bg-slate-950/50 p-2.5">
                   <dt className="text-xs text-slate-500">{k.replace(/_/g, " ")}</dt>
                   <dd className="mt-0.5 break-words text-sm"><MetricValue value={v} /></dd>
